@@ -400,6 +400,8 @@ export interface Exhibition {
   /** ISO date, `YYYY-MM-DD`. */
   start_date: string | null
   end_date: string | null
+  /** Investigated, and it cannot be determined (RF-221). Never along with a year or a date. */
+  unknown_date: boolean
   date_note: string
   catalogue_published: TriState
   /** The catalogue of the show, as a bibliographic record (RF-503). Only settable when `catalogue_published` is 'YES'. */

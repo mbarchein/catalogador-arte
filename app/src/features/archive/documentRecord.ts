@@ -55,6 +55,7 @@ export interface ExhibitionBrief {
   year: number | null
   start_date: string | null
   end_date: string | null
+  unknown_date: boolean
   date_note: string
   active: boolean
 }
@@ -66,7 +67,7 @@ export interface LinkedExhibitionRow extends ExhibitionDocument {
 
 export const LINKED_EXHIBITION_COLUMNS =
   'id, exhibition_id, document_id, note, active, ' +
-  'exhibition:exhibitions(id, title, year, start_date, end_date, date_note, active)'
+  'exhibition:exhibitions(id, title, year, start_date, end_date, unknown_date, date_note, active)'
 
 function written(text: string | null | undefined): string | null {
   const clean = (text ?? '').trim()

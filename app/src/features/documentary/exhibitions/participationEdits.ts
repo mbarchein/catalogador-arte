@@ -27,7 +27,7 @@ import { exhibitionVenueLine } from './exhibitionHistory'
  * and held to the interface by a test.
  */
 export const EXHIBITION_OPTION_COLUMNS =
-  'id, title, exhibition_type, venue_id, venue_note, year, start_date, end_date, date_note, ' +
+  'id, title, exhibition_type, venue_id, venue_note, year, start_date, end_date, unknown_date, date_note, ' +
   'catalogue_published, catalogue_reference_id, note, ' +
   // El cartel (RF-518): la miniatura la pinta el listado, así que viaja con la fila y
   // no en una segunda consulta por exposición.
@@ -48,7 +48,9 @@ export const EXHIBITION_OPTION_COLUMNS =
  * AND locality for that very reason.
  */
 export function exhibitionOptionText(option: ExhibitionRow): string {
-  const year = option.year === null ? 'sin año' : String(option.year)
+  const year = option.unknown_date
+    ? 'fecha desconocida'
+    : option.year === null ? 'sin año' : String(option.year)
   return `${option.title.trim()} · ${year} · ${exhibitionVenueLine(option)}`
 }
 

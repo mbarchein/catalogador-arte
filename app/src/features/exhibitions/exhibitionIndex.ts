@@ -60,8 +60,7 @@ export { exhibitionOptionText as exhibitionSearchText }
  * the record already sorts this way for exactly that reason.
  *
  * The key is `coalesce(start_date, make_date(year, 1, 1))`, the same the database
- * indexes. A show with no date at all cannot exist — `exhibitions_dated` — and if
- * one arrives anyway it goes LAST and not first, where a missing key would put it
+ * indexes. A show of unknown date (RF-221) has no key, and it goes LAST and not first, where a missing key would put it
  * at the head of the index.
  *
  * Ties break by title in es-ES and then by identifier, so two shows never swap
@@ -96,8 +95,7 @@ export function sortExhibitions(rows: readonly ExhibitionRow[]): ExhibitionRow[]
  * prose —«y una segunda etapa en otoño»— and reading a year out of it would be
  * inventing a date the cataloger did not enter.
  *
- * Null for a show with no date at all, which the database forbids
- * (`exhibitions_dated`) and which therefore spans nothing rather than everything.
+ * Null for a show of unknown date (RF-221), which therefore spans nothing rather than everything.
  */
 export function exhibitionYearSpan(
   row: Pick<ExhibitionRow, 'year' | 'start_date' | 'end_date'>,

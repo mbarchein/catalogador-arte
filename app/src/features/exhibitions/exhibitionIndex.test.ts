@@ -46,6 +46,7 @@ function row(over: Partial<ExhibitionRow> = {}): ExhibitionRow {
     year: 1985,
     start_date: '1985-03-12',
     end_date: '1985-05-04',
+    unknown_date: false,
     date_note: '',
     catalogue_published: 'YES',
     catalogue_reference_id: null,
@@ -192,6 +193,14 @@ describe('cada fila del listado, y ni un hueco (RF-304, RF-502)', () => {
   })
 
   /** Never a gap where a date went. */
+  it('RF-221: la de fecha desconocida lo dice, con su nota detrás', () => {
+    const entry = rankExhibitions(
+      [row({ year: null, start_date: null, end_date: null, unknown_date: true, date_note: 'por una etiqueta' })],
+      '',
+    )[0]
+    expect(entry?.dates).toBe('Fecha desconocida · por una etiqueta')
+  })
+
   it('sin ninguna fecha la fila dice «Sin fechar» y no deja el sitio vacío', () => {
     const entry = rankExhibitions([row({ year: null, start_date: null, end_date: null })], '')[0]
     expect(entry?.dates).toBe('Sin fechar')

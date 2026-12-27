@@ -40,6 +40,7 @@ function row(over: Partial<Exhibition> = {}): Exhibition {
     year: 1985,
     start_date: '1985-03-12',
     end_date: '1985-05-04',
+    unknown_date: false,
     date_note: '',
     catalogue_published: 'YES',
     catalogue_reference_id: null,
@@ -109,11 +110,28 @@ describe('lo que impide guardar (RF-502)', () => {
     expect(exhibitionDraftProblem(draft({ title: '   ' }))).toContain('Escribe el título')
   })
 
-  /** `exhibitions_dated`: an undated show cannot be placed in a chronological history. */
-  it('RF-502: sin año y sin fecha de apertura, lo dice y explica por qué', () => {
+  /** `exhibitions_dated`: a year, an opening date, or saying that it is unknown. */
+  it('RF-502: sin año y sin fecha de apertura, lo dice y ofrece la salida', () => {
     const message = exhibitionDraftProblem(draft({ year: '' }))
     expect(message).toContain('Pon al menos el año')
-    expect(message).toContain('se ordena por fecha')
+    expect(message).toContain('Fecha desconocida')
+  })
+
+  it('RF-221: con la fecha desconocida marcada no pide el año, ni manda lo que quedara escrito', () => {
+    const desconocida = draft({ year: '1985', endDate: '1985-05-04', unknownDate: true })
+    expect(exhibitionDraftProblem(desconocida)).toBeNull()
+    expect(exhibitionPayload(desconocida)).toMatchObject({
+      unknown_date: true,
+      year: null,
+      start_date: null,
+      end_date: null,
+    })
+    expect(exhibitionPayload(draft())).toMatchObject({ unknown_date: false, year: 1985 })
+  })
+
+  it('RF-221: marcarla en una exposición ya fechada es un cambio que se guarda', () => {
+    const plan = planExhibitionSave(row(), { ...exhibitionDraft(row()), unknownDate: true })
+    expect(plan.action).toBe('update')
   })
 
   /**

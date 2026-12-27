@@ -96,7 +96,11 @@ const CHECK_TEXT: readonly (readonly [string, string])[] = [
   ],
   [
     'exhibitions_dated',
-    'La exposición necesita al menos el año: el historial se ordena por fecha.',
+    'La exposición necesita al menos el año, o la marca de fecha desconocida.',
+  ],
+  [
+    'exhibitions_unknown_date_stands_alone',
+    'Una fecha desconocida no puede llevar año ni fechas. Quita la marca o quita las fechas.',
   ],
   [
     'exhibitions_coherent_dates',

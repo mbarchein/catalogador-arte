@@ -69,7 +69,7 @@ export function useExhibitionOptions(enabled = true): ExhibitionOptionsQuery {
       .eq('active', true)
       // `year` and not the opening date: the database fills the year from the
       // date but never the date from the year, so it is the one column every
-      // show has (`exhibitions_dated`). Nulls cannot happen, and are put last
+      // show has but those of unknown date (RF-221). Nulls are put last
       // rather than trusted.
       .order('year', { ascending: false, nullsFirst: false })
     if (!alive.current) return

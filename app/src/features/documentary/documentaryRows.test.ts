@@ -119,6 +119,7 @@ function participation(over: Partial<ParticipationRow> = {}): ParticipationRow {
       year: 1985,
       start_date: '1985-03-12',
       end_date: '1985-05-04',
+      unknown_date: false,
       date_note: '',
       catalogue_published: 'YES',
       catalogue_reference_id: 'bib-1',

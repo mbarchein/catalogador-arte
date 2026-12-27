@@ -150,6 +150,16 @@ begin
     raise notice 'OK: una exposición sin fecha ninguna se rechaza (RF-502)';
   end;
 
+  -- RF-221: sin fecha, pero dicho. Y va sola: con un año ya se sabe algo.
+  insert into public.exhibitions (title, unknown_date, date_note)
+  values ('De fecha desconocida', true, 'consta por una etiqueta en el dorso');
+  begin
+    insert into public.exhibitions (title, unknown_date, year) values ('Contradictoria', true, 1985);
+    raise exception 'FAIL: ha entrado una exposición de fecha desconocida con año';
+  exception when check_violation then
+    raise notice 'OK: la fecha desconocida se admite, y no convive con un año (RF-221)';
+  end;
+
   begin
     insert into public.exhibitions (title, year) values ('Año imposible por abajo', 999);
     raise exception 'FAIL: ha entrado un año de tres cifras';

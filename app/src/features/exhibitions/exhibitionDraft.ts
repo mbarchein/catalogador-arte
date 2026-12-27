@@ -66,6 +66,8 @@ export interface ExhibitionDraft {
   endDate: string
   /** Only read when there is no opening date. See the header. */
   year: string
+  /** Investigated, and it cannot be determined (RF-221). What is typed in the dates is not sent. */
+  unknownDate: boolean
   dateNote: string
   cataloguePublished: TriState
   note: string
@@ -93,6 +95,7 @@ export function emptyExhibitionDraft(): ExhibitionDraft {
     startDate: '',
     endDate: '',
     year: '',
+    unknownDate: false,
     dateNote: '',
     cataloguePublished: 'UNREVIEWED',
     note: '',
@@ -113,6 +116,7 @@ export function exhibitionDraft(row: Exhibition): ExhibitionDraft {
     // date it is the database's own derivation, and offering it for editing would
     // offer a contradiction.
     year: row.start_date === null && row.year !== null ? String(row.year) : '',
+    unknownDate: row.unknown_date,
     dateNote: row.date_note,
     cataloguePublished: row.catalogue_published,
     note: row.note,
@@ -160,6 +164,10 @@ export function exhibitionDraftProblem(draft: ExhibitionDraft): string | null {
     return 'Escribe el título: es lo que imprime el historial de cada obra.'
   }
 
+  const catalogueProblem = exhibitionCatalogueProblem(draft)
+  // With the date marked as unknown the date fields are hidden and none of them is sent.
+  if (draft.unknownDate) return catalogueProblem
+
   const start = draft.startDate.trim()
   const end = draft.endDate.trim()
   if (start !== '' && !isIsoDate(start)) return 'La fecha de apertura no es una fecha: revísala.'
@@ -180,21 +188,19 @@ export function exhibitionDraftProblem(draft: ExhibitionDraft): string | null {
 
   const year = draftYear(draft)
   if (start === '') {
-    // `exhibitions_dated`: no year and no opening date cannot be placed in a
-    // chronological history, and placing it last «porque no se sabe» would be
-    // inventing the datum.
-    if (year === null) {
-      return (
-        'Pon al menos el año. El historial expositivo de cada obra se ordena por fecha, y una ' +
-        'exposición sin fechar no se puede colocar en él.'
-      )
-    }
+    // `exhibitions_dated`: with neither a year nor an opening date it has to be said that
+    // the date is unknown (RF-221); silence would not tell that from «nobody has looked».
+    if (year === null) return 'Pon al menos el año, o marca «Fecha desconocida».'
     if (Number.isNaN(year)) return 'El año son cuatro cifras: 1985.'
     if (year < MIN_EXHIBITION_YEAR || year > MAX_EXHIBITION_YEAR) {
       return `El año tiene que estar entre ${MIN_EXHIBITION_YEAR} y ${MAX_EXHIBITION_YEAR}: fuera de ahí es una errata, no una fecha.`
     }
   }
 
+  return catalogueProblem
+}
+
+function exhibitionCatalogueProblem(draft: ExhibitionDraft): string | null {
   // `exhibitions_catalogue_reference_needs_catalogue`. The reverse is allowed and
   // is the normal state while researching: a catalogue can be on record as
   // published and not yet be a bibliographic record.
@@ -216,6 +222,7 @@ export interface ExhibitionPayload {
   year: number | null
   start_date: string | null
   end_date: string | null
+  unknown_date: boolean
   date_note: string
   catalogue_published: TriState
   note: string
@@ -239,9 +246,10 @@ export interface ExhibitionPayload {
  * to the record somebody later identified.
  */
 export function exhibitionPayload(draft: ExhibitionDraft): ExhibitionPayload {
-  const start = draft.startDate.trim()
-  const end = draft.endDate.trim()
-  const year = draftYear(draft)
+  // An unknown date travels alone, whatever was left typed in the hidden fields.
+  const start = draft.unknownDate ? '' : draft.startDate.trim()
+  const end = draft.unknownDate ? '' : draft.endDate.trim()
+  const year = draft.unknownDate ? null : draftYear(draft)
   return {
     title: draft.title.trim(),
     exhibition_type: draft.exhibitionType,
@@ -250,6 +258,7 @@ export function exhibitionPayload(draft: ExhibitionDraft): ExhibitionPayload {
     year: start === '' ? (year === null || Number.isNaN(year) ? null : year) : null,
     start_date: start === '' ? null : start,
     end_date: end === '' ? null : end,
+    unknown_date: draft.unknownDate,
     date_note: draft.dateNote.trim(),
     catalogue_published: draft.cataloguePublished,
     note: draft.note.trim(),
@@ -312,6 +321,7 @@ export function planExhibitionSave(
     stored.year === payload.year &&
     stored.start_date === payload.start_date &&
     stored.end_date === payload.end_date &&
+    stored.unknown_date === payload.unknown_date &&
     stored.date_note === payload.date_note &&
     stored.catalogue_published === payload.catalogue_published &&
     stored.note === payload.note

@@ -88,7 +88,7 @@ describe('la fecha estructurada de ADR-004', () => {
 })
 
 function shown(over: Partial<ExhibitionDateColumns> = {}): ExhibitionDateColumns {
-  return { year: null, start_date: null, end_date: null, date_note: '', ...over }
+  return { year: null, start_date: null, end_date: null, unknown_date: false, date_note: '', ...over }
 }
 
 describe('las fechas de una exposición (RF-502)', () => {

@@ -43,6 +43,7 @@ const row = (over: Partial<ExhibitionRow> = {}): ExhibitionRow =>
     year: 1985,
     start_date: null,
     end_date: null,
+    unknown_date: false,
     date_note: '',
     catalogue_published: 'UNREVIEWED',
     catalogue_reference_id: null,

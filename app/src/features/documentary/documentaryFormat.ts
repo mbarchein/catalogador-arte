@@ -13,6 +13,7 @@
  * that happens to contain it.
  */
 
+import { UNKNOWN_DATE_TEXT } from '../../lib/structuredDate'
 import type { PartyType } from '../../lib/types'
 
 // ── A structured date (ADR-004) ──────────────────────────────
@@ -77,12 +78,14 @@ export function displayStructuredDate(row: StructuredDateColumns): string {
 
 // ── The dates of an exhibition ───────────────────────────────
 
-/** The four date columns of `exhibitions`. The database demands `year` or `start_date`. */
+/** The date columns of `exhibitions`. The database demands `year`, `start_date` or `unknown_date`. */
 export interface ExhibitionDateColumns {
   year: number | null
   /** ISO date, `YYYY-MM-DD`. */
   start_date: string | null
   end_date: string | null
+  /** Investigated, and it cannot be determined (RF-221). */
+  unknown_date: boolean
   date_note: string
 }
 
@@ -170,6 +173,8 @@ export function exhibitionDatesText(row: ExhibitionDateColumns): string {
     dates = dayText(start)
   } else if (row.year != null) {
     dates = String(row.year)
+  } else if (row.unknown_date) {
+    dates = UNKNOWN_DATE_TEXT
   }
 
   if (dates === '') return note
@@ -189,9 +194,8 @@ export function displayExhibitionDates(row: ExhibitionDateColumns): string {
  * It is the same `coalesce(start_date, make_date(year, 1, 1))` the database
  * indexes by, computed here because the order runs over the BRIDGE rows of one
  * artwork and PostgREST cannot order a parent by an embedded column. Null when
- * the row carries no date at all — the database forbids it, and a row that
- * arrived anyway is sorted last instead of first, where it would head the
- * history.
+ * the row carries no date at all, which is a show of unknown date (RF-221): it is
+ * sorted last instead of first, where it would head the history.
  */
 export function exhibitionOrderKey(row: Pick<ExhibitionDateColumns, 'year' | 'start_date'>): string | null {
   if (row.start_date && /^\d{4}-\d{2}-\d{2}$/.test(row.start_date)) return row.start_date

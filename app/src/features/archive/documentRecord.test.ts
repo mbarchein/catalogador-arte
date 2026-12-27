@@ -57,6 +57,7 @@ function linkedExhibition(over: Partial<LinkedExhibitionRow> = {}): LinkedExhibi
       year: 1985,
       start_date: null,
       end_date: null,
+      unknown_date: false,
       date_note: '',
       active: true,
     },

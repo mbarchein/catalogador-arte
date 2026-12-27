@@ -1,4 +1,4 @@
-import { Chips, FieldGroup, TriStateIcons } from '../../components/ui'
+import { Chips, FieldGroup, ToggleChip, TriStateIcons } from '../../components/ui'
 import type { ExhibitionVenue, ExhibitionTypeValue, TriState } from '../../lib/types'
 import { EXHIBITION_TYPE_LABEL } from '../../lib/types'
 import {
@@ -108,62 +108,75 @@ export function ExhibitionForm({
         </div>
       </FieldGroup>
 
-      <FieldGroup title="Cuándo" hint="hace falta al menos el año">
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="label" htmlFor="exhibition-start">
-              Apertura
-            </label>
-            <input
-              id="exhibition-start"
-              type="date"
-              className="field"
-              value={draft.startDate}
-              disabled={disabled}
-              onChange={(event) => set('startDate', event.target.value)}
-            />
-          </div>
-          <div>
-            <label className="label" htmlFor="exhibition-end">
-              Cierre
-            </label>
-            <input
-              id="exhibition-end"
-              type="date"
-              className="field"
-              value={draft.endDate}
-              disabled={disabled}
-              onChange={(event) => set('endDate', event.target.value)}
-            />
-          </div>
-        </div>
+      <FieldGroup title="Cuándo" hint="al menos el año, si se conoce">
+        {/* RF-221. The dates disappear while it is marked: they exclude each other. */}
+        <ToggleChip
+          label="Fecha desconocida"
+          active={draft.unknownDate}
+          onChange={(value) => {
+            if (!disabled) set('unknownDate', value)
+          }}
+        />
 
-        {hasStartDate ? (
-          <p className="text-xs text-stone-500">
-            El año lo pone el catálogo a partir de la fecha de apertura: {draft.startDate.slice(0, 4)}.
-            No se escribe aparte, para que no puedan contradecirse.
-          </p>
-        ) : (
-          <div>
-            <label className="label" htmlFor="exhibition-year">
-              Año
-            </label>
-            <input
-              id="exhibition-year"
-              className="field"
-              inputMode="numeric"
-              value={draft.year}
-              disabled={disabled}
-              onChange={(event) => set('year', event.target.value)}
-              placeholder="1985"
-              autoComplete="off"
-            />
-            <p className="mt-1 text-xs text-stone-500">
-              Entre {MIN_EXHIBITION_YEAR} y {MAX_EXHIBITION_YEAR}. Con el año solo basta: de un año
-              no se inventa un 1 de enero, así que la ficha dirá «1985» y no una apertura que nadie
-              ha documentado.
-            </p>
-          </div>
+        {!draft.unknownDate && (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="label" htmlFor="exhibition-start">
+                  Apertura
+                </label>
+                <input
+                  id="exhibition-start"
+                  type="date"
+                  className="field"
+                  value={draft.startDate}
+                  disabled={disabled}
+                  onChange={(event) => set('startDate', event.target.value)}
+                />
+              </div>
+              <div>
+                <label className="label" htmlFor="exhibition-end">
+                  Cierre
+                </label>
+                <input
+                  id="exhibition-end"
+                  type="date"
+                  className="field"
+                  value={draft.endDate}
+                  disabled={disabled}
+                  onChange={(event) => set('endDate', event.target.value)}
+                />
+              </div>
+            </div>
+
+            {hasStartDate ? (
+              <p className="text-xs text-stone-500">
+                El año lo pone el catálogo a partir de la fecha de apertura: {draft.startDate.slice(0, 4)}.
+                No se escribe aparte, para que no puedan contradecirse.
+              </p>
+            ) : (
+              <div>
+                <label className="label" htmlFor="exhibition-year">
+                  Año
+                </label>
+                <input
+                  id="exhibition-year"
+                  className="field"
+                  inputMode="numeric"
+                  value={draft.year}
+                  disabled={disabled}
+                  onChange={(event) => set('year', event.target.value)}
+                  placeholder="1985"
+                  autoComplete="off"
+                />
+                <p className="mt-1 text-xs text-stone-500">
+                  Entre {MIN_EXHIBITION_YEAR} y {MAX_EXHIBITION_YEAR}. Con el año solo basta: de un año
+                  no se inventa un 1 de enero, así que la ficha dirá «1985» y no una apertura que nadie
+                  ha documentado.
+                </p>
+              </div>
+            )}
+          </>
         )}
 
         <div>
