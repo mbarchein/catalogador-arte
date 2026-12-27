@@ -746,7 +746,9 @@ export function ArtworkPhotosPage() {
   }
 
   return (
-    <Layout title={`Fotografías de ${catalogId}`} back={`/artwork/${catalogId}`}>
+    // The look of an edit form (RF-314), though here each action is saved as it is made and
+    // there is nothing pending to ask about on the way out.
+    <Layout title={`Editando fotos de ${catalogId}`} back={`/artwork/${catalogId}`} editing>
       {/* ── Adding, with the shot type chosen before uploading ── */}
       <section className="card mb-3">
         <h2 className="mb-2 font-medium">Añadir fotografías</h2>
