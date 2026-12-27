@@ -66,8 +66,10 @@ export function Layout({
    */
   tabs?: boolean
   /**
-   * The view is an edit form (RF-314): amber header with a pencil, over a cream page. The
-   * colour is never the only sign — in full sun it is not seen, and the title says it too.
+   * The view is an edit form (RF-314): dark turquoise header with a pencil, over a
+   * turquoise page the white cards stand out from. Not amber nor pink: those are the
+   * colours of the notices. The colour is never the only sign — in full sun it is not
+   * seen, and the title says it too.
    */
   editing?: boolean
   /** Replaces the back button's way out, for a view that may have to ask first. */
@@ -89,7 +91,7 @@ export function Layout({
       <header
         className={`sticky top-0 z-10 border-b px-2 py-2 ${
           editing
-            ? 'border-amber-500 bg-amber-300'
+            ? 'border-teal-800 bg-teal-700 text-white'
             : 'border-stone-200 bg-stone-100/95 backdrop-blur'
         }`}
       >
@@ -99,7 +101,9 @@ export function Layout({
               type="button"
               onClick={goBack}
               aria-label="Volver"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-stone-700 active:bg-stone-200"
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${
+                editing ? 'text-white active:bg-teal-800' : 'text-stone-700 active:bg-stone-200'
+              }`}
             >
               <BackIcon />
             </button>
@@ -124,7 +128,7 @@ export function Layout({
     </div>
   )
   // The tint reaches the edges of the window, not just the column.
-  return <div className={editing ? 'bg-amber-50' : undefined}>{view}</div>
+  return <div className={editing ? 'bg-teal-100' : undefined}>{view}</div>
 }
 
 /**

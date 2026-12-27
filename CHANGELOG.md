@@ -4,8 +4,8 @@
 
 **Se nota cuándo se está editando**
 
-- Al editar una obra o una exposición, la cabecera se pone **ámbar**, con un lápiz y «Editando», y el
-  fondo pasa a crema.
+- Al editar una obra o una exposición, la cabecera y el fondo se ponen **turquesa**, con un lápiz y
+  «Editando».
 - Junto a «Guardar» se lee **cuántos cambios hay sin guardar**. Sin cambios, el botón está apagado.
 - Salir con cambios pendientes **pregunta antes**, también con el botón «atrás» del teléfono y al
   tocar una pestaña del menú.
