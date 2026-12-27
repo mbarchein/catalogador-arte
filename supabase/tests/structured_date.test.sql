@@ -43,6 +43,33 @@ begin
   raise notice 'OK: an undated artwork composes empty text';
 end $$;
 
+-- ── RF-220: fecha desconocida, que no es «sin fechar» ────────
+do $$
+declare v_id text; v_text text; v_cambio text;
+begin
+  insert into public.artworks (artist, unknown_date) values ('TEST', true)
+  returning catalog_id, execution_date into v_id, v_text;
+  if v_text <> 'Fecha desconocida' then
+    raise exception 'FAIL: una fecha desconocida compone «%»', v_text;
+  end if;
+
+  -- Va sola: con un año o con una nota ya se sabe algo.
+  foreach v_cambio in array array['start_year = 1978', $q$date_note = 'hacia 1970'$q$] loop
+    begin
+      execute format('update public.artworks set %s where catalog_id = %L', v_cambio, v_id);
+      raise exception 'FAIL: se ha aceptado una fecha desconocida con «%»', v_cambio;
+    exception when check_violation then null;
+    end;
+  end loop;
+
+  update public.artworks set unknown_date = false, start_year = 1978 where catalog_id = v_id
+  returning execution_date into v_text;
+  if v_text <> '1978' then
+    raise exception 'FAIL: al datarla compone «%»', v_text;
+  end if;
+  raise notice 'OK: la fecha desconocida se dice, va sola y se puede deshacer (RF-220)';
+end $$;
+
 -- ── The note outranks the composition ────────────────────────
 -- "Finales de los setenta" says something 1975-1979 does not: if someone wrote
 -- it, that is what gets published. The years keep serving search.

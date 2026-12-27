@@ -200,6 +200,8 @@ function normalize(value: unknown): Batch {
         approximate: date.approximate === true,
         endYear: typeof date.endYear === 'number' ? date.endYear : null,
         unconfirmed: date.unconfirmed === true,
+        // A batch stored before RF-220 has none, which is «not marked».
+        ...(date.unknown === true ? { unknown: true } : {}),
       },
       technique: typeof carried.technique === 'string' ? carried.technique : '',
       // A batch stored before the tree existed carries `location`, a text with

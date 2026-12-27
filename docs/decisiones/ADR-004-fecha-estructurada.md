@@ -46,6 +46,12 @@ Decisiones derivadas:
   trabajo siendo además un dato de verdad, con índice parcial para la consulta de época
   (solapamiento de rangos, no igualdad).
 
+## Ampliación del 27 de diciembre de 2026: fecha desconocida
+
+Se añade `unknown_date` (RF-220): la fecha se ha investigado y no se puede determinar. Es una columna y
+no una nota con ese texto porque así se puede consultar y no se confunde con una obra pendiente de
+fechar. Es excluyente con el año, la nota y las otras dos banderas, y lo impone la base.
+
 ## Alternativas descartadas
 
 | Alternativa | Motivo |

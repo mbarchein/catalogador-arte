@@ -76,6 +76,7 @@ const FIELD_LABEL: Readonly<Record<string, string>> = {
   end_year: 'la fecha de ejecución',
   approximate_date: 'la fecha de ejecución',
   unconfirmed_date: 'la fecha de ejecución',
+  unknown_date: 'la fecha de ejecución',
   date_note: 'la nota de la fecha',
   execution_date: 'la fecha de ejecución',
   // ── Conservación, existencia y sitio ─────────────────────

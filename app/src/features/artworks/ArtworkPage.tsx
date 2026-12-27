@@ -28,9 +28,11 @@ import {
 import {
   MIN_YEAR,
   adjustYear,
+  changeDate,
   parseManualDate,
   maxYear,
   composeDate,
+  type StructuredDate,
 } from '../../lib/structuredDate'
 import { draftDirty } from '../../components/formDirty'
 import { useUnloadGuard } from '../../components/useUnloadGuard'
@@ -1112,6 +1114,7 @@ function EditForm({
         end_year: data.end_year,
         approximate_date: data.start_year != null && data.approximate_date,
         unconfirmed_date: data.start_year != null && data.unconfirmed_date,
+        unknown_date: data.unknown_date,
         date_note: data.date_note.trim(),
         technique: data.technique.trim(),
         support: data.support.trim(),
@@ -1442,11 +1445,12 @@ function DateField({
   const [byHand, setByHand] = useState(() => data.date_note !== '')
   const [draft, setDraft] = useState(() => data.date_note || data.execution_date)
 
-  const structure = {
+  const structure: StructuredDate = {
     year: data.start_year,
     endYear: range ? data.end_year : null,
     approximate: data.approximate_date,
     unconfirmed: data.unconfirmed_date,
+    unknown: data.unknown_date,
   }
 
   function applyManual() {
@@ -1455,6 +1459,7 @@ function DateField({
     set('end_year', date.endYear)
     set('approximate_date', date.approximate)
     set('unconfirmed_date', date.unconfirmed)
+    set('unknown_date', date.unknown === true)
     set('date_note', note)
     setRange(date.endYear != null)
     // If the text was canonical, it is already structured: back to the buttons.
@@ -1509,16 +1514,15 @@ function DateField({
     )
   }
 
-  function put(changes: {
-    year?: number | null
-    endYear?: number | null
-    approximate?: boolean
-    unconfirmed?: boolean
-  }) {
-    if ('year' in changes) set('start_year', changes.year ?? null)
-    if ('endYear' in changes) set('end_year', changes.endYear ?? null)
-    if ('approximate' in changes) set('approximate_date', changes.approximate ?? false)
-    if ('unconfirmed' in changes) set('unconfirmed_date', changes.unconfirmed ?? false)
+  function put(change: Partial<StructuredDate>) {
+    const next = changeDate(structure, change)
+    set('start_year', next.year)
+    set('end_year', next.endYear)
+    set('approximate_date', next.approximate)
+    set('unconfirmed_date', next.unconfirmed)
+    set('unknown_date', next.unknown === true)
+    // A handwritten note would outrank it, and the database rejects the pair.
+    if (next.unknown) set('date_note', '')
   }
 
   return (
@@ -1556,7 +1560,7 @@ function DateField({
         />
       )}
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <ToggleChip
           label="Aproximada"
           active={structure.approximate}
@@ -1578,13 +1582,21 @@ function DateField({
           active={structure.unconfirmed}
           onChange={(v) => put({ unconfirmed: v })}
         />
+        <ToggleChip
+          label="Desconocida"
+          active={structure.unknown === true}
+          onChange={(v) => {
+            if (v) setRange(false)
+            put({ unknown: v })
+          }}
+        />
       </div>
 
       <DateCertainty />
 
       <div className="flex items-center justify-between gap-2 rounded-lg bg-stone-100 px-3 py-2">
         <span id="date-preview" aria-live="polite" className="text-sm">
-          {structure.year == null ? (
+          {composeDate(structure) === '' ? (
             <span className="text-stone-500">Sin fechar</span>
           ) : (
             <>

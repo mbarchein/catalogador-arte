@@ -41,6 +41,7 @@ const ARTWORK: Artwork = {
   end_year: null,
   approximate_date: true,
   unconfirmed_date: false,
+  unknown_date: false,
   date_note: '',
   technique: 'Óleo',
   support: '',

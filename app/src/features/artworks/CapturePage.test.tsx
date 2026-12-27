@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../../auth/AuthContext'
@@ -88,6 +88,21 @@ beforeEach(() => {
 
 afterEach(() => {
   window.localStorage.clear()
+})
+
+describe('la fecha desconocida (RF-220)', () => {
+  it('se marca con un toque, y poner un año la quita', async () => {
+    pintar()
+    const boton = await screen.findByRole('switch', { name: 'Desconocida' })
+
+    fireEvent.click(boton)
+    expect(boton.getAttribute('aria-checked')).toBe('true')
+    expect(document.getElementById('date-preview')?.textContent).toContain('Fecha desconocida')
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Aproximada' }))
+    expect(boton.getAttribute('aria-checked')).toBe('false')
+    expect(document.getElementById('date-preview')?.textContent).toBe('Sin fechar')
+  })
 })
 
 describe('el siguiente número de la cabecera', () => {

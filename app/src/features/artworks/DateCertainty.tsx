@@ -1,7 +1,7 @@
 import { InfoNote } from '../../components/ui'
 
 /**
- * The two marks of the date, said in one line and explained behind the icon
+ * The marks of the date, said in one line and explained behind the icon
  * (ADR-004, RNF-106).
  *
  * They are two checkboxes that look alike and **do not mean the same thing**, and picking
@@ -17,7 +17,7 @@ export function DateCertainty() {
   return (
     <div className="flex items-start gap-1 text-xs text-stone-500">
       <p className="min-w-0">«Aproximada» imprime «c.»; «Sin confirmar», «[?]».</p>
-      <InfoNote title="Aproximada y sin confirmar" className="-mt-1 shrink-0">
+      <InfoNote title="Las marcas de la fecha" className="-mt-1 shrink-0">
         <p>
           <strong>Aproximada</strong> es de alrededor de ese año: se sabe que es de
           finales de los setenta y se pone 1978. Imprime «c. 1978».
@@ -27,6 +27,10 @@ export function DateCertainty() {
           mientras alguien lo investiga. Imprime «1978 [?]».
         </p>
         <p>Pueden ir las dos: «c. 1978 [?]».</p>
+        <p>
+          <strong>Desconocida</strong> es que se ha investigado y no se puede determinar.
+          Imprime «Fecha desconocida».
+        </p>
       </InfoNote>
     </div>
   )

@@ -737,6 +737,8 @@ export interface Artwork {
   end_year: number | null
   approximate_date: boolean
   unconfirmed_date: boolean
+  /** Investigated, and it cannot be determined (RF-220). Never along with a year or a note. */
+  unknown_date: boolean
   date_note: string
   technique: string
   support: string

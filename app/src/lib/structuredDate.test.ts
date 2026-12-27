@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   MIN_YEAR,
+  EMPTY_DATE,
   adjustYear,
+  changeDate,
   parseManualDate,
   maxYear,
   composeDate,
@@ -130,6 +132,33 @@ describe('the "[?]" flag is independent of precision', () => {
   it('tolerates the suffix glued or separated when reading', () => {
     expect(decomposeDate('1978[?]')?.unconfirmed).toBe(true)
     expect(decomposeDate('1978   [?]')?.unconfirmed).toBe(true)
+  })
+})
+
+describe('fecha desconocida (RF-220)', () => {
+  const DESCONOCIDA = { ...EMPTY_DATE, unknown: true }
+
+  it('se lee distinto de una obra pendiente de fechar', () => {
+    expect(composeDate(DESCONOCIDA)).toBe('Fecha desconocida')
+    expect(composeDate(EMPTY_DATE)).toBe('')
+  })
+
+  it('marcarla quita el año y las otras marcas', () => {
+    const fechada = { year: 1975, approximate: true, endYear: 1978, unconfirmed: true }
+    expect(changeDate(fechada, { unknown: true })).toEqual(DESCONOCIDA)
+  })
+
+  it('poner un año, o cualquier otra marca, la quita', () => {
+    expect(changeDate(DESCONOCIDA, { year: 1978 })).toMatchObject({ year: 1978, unknown: false })
+    expect(changeDate(DESCONOCIDA, { approximate: true }).unknown).toBe(false)
+    expect(changeDate(DESCONOCIDA, { unknown: false })).toEqual({ ...EMPTY_DATE, unknown: false })
+  })
+
+  it('escrita a mano también se estructura, sin quedar como nota', () => {
+    for (const texto of ['Fecha desconocida', 'desconocida', ' Desconocido ']) {
+      expect(parseManualDate(texto)).toEqual({ date: DESCONOCIDA, note: '' })
+    }
+    expect(parseManualDate('desconocida, quizá 1970').note).toBe('desconocida, quizá 1970')
   })
 })
 

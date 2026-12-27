@@ -292,6 +292,7 @@ function artwork(seed, fund, prefix, index) {
     end_year: seed.years[1],
     approximate_date: Boolean(seed.approximate),
     unconfirmed_date: Boolean(seed.unconfirmed),
+    unknown_date: false,
     date_note: seed.dateNote ?? '',
     technique: seed.technique,
     support: seed.support,

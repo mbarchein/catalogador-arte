@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase'
 import {
   MIN_YEAR,
   adjustYear,
+  changeDate,
   maxYear,
   composeDate,
   type StructuredDate,
@@ -243,7 +244,7 @@ export function CapturePage() {
   function setDate(change: Partial<StructuredDate>) {
     setBatch((b) => ({
       ...b,
-      carried: { ...b.carried, date: { ...b.carried.date, ...change } },
+      carried: { ...b.carried, date: changeDate(b.carried.date, change) },
     }))
   }
 
@@ -510,6 +511,7 @@ export function CapturePage() {
         end_year: range ? date.endYear : null,
         approximate_date: date.year != null && date.approximate,
         unconfirmed_date: date.year != null && date.unconfirmed,
+        unknown_date: date.unknown === true,
         signed,
         physical_place_id: batch.carried.placeId,
       })
@@ -705,10 +707,10 @@ export function CapturePage() {
             />
           )}
 
-          {/* The three flags on one line, with the same visual language as the
+          {/* The four flags in a two-by-two grid, with the same visual language as the
               Yes/No/Unreviewed selector. What each one means lives in the help
               line below, once. */}
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <ToggleChip
               label="Aproximada"
               active={date.approximate}
@@ -731,6 +733,14 @@ export function CapturePage() {
               active={date.unconfirmed}
               onChange={(v) => setDate({ unconfirmed: v })}
             />
+            <ToggleChip
+              label="Desconocida"
+              active={date.unknown === true}
+              onChange={(v) => {
+                if (v) setRange(false)
+                setDate({ unknown: v })
+              }}
+            />
           </div>
 
           <DateCertainty />
@@ -742,7 +752,7 @@ export function CapturePage() {
             aria-live="polite"
             className="rounded-lg bg-stone-100 px-3 py-2 text-sm"
           >
-            {date.year == null ? (
+            {composeDate(date) === '' ? (
               <span className="text-stone-500">Sin fechar</span>
             ) : (
               <>

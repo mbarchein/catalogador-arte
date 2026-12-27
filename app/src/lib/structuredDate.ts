@@ -28,7 +28,15 @@ export interface StructuredDate {
   endYear: number | null
   /** The date is unknown and the year is an estimate. "[?]" suffix. */
   unconfirmed: boolean
+  /**
+   * Investigated, and it cannot be determined (RF-220). It stands alone: no year and no
+   * other flag. Absent is false, and with no year that is an artwork pending dating.
+   */
+  unknown?: boolean
 }
+
+/** What an undeterminable date reads as. The same text the database composes. */
+export const UNKNOWN_DATE_TEXT = 'Fecha desconocida'
 
 export const EMPTY_DATE: StructuredDate = {
   year: null,
@@ -43,7 +51,21 @@ export function maxYear(): number {
   return new Date().getFullYear()
 }
 
+/**
+ * Applies a change of the controls. «Desconocida» excludes everything else, in both
+ * directions: marking it drops the year and the flags, and touching any of them drops it.
+ * The database rejects the mixture (artworks_unknown_date_stands_alone).
+ */
+export function changeDate(
+  current: StructuredDate,
+  change: Partial<StructuredDate>,
+): StructuredDate {
+  if (change.unknown) return { ...EMPTY_DATE, unknown: true }
+  return { ...current, ...change, unknown: false }
+}
+
 export function composeDate(d: StructuredDate): string {
+  if (d.unknown) return UNKNOWN_DATE_TEXT
   if (d.year == null) return ''
   const prefix = d.approximate ? 'c. ' : ''
   // The suffix only makes sense when there is a datum to doubt: a bare "[?]"
@@ -62,6 +84,7 @@ export function composeDate(d: StructuredDate): string {
 export function decomposeDate(text: string): StructuredDate | null {
   const clean = text.trim()
   if (clean === '') return EMPTY_DATE
+  if (/^(fecha\s+)?desconocid[ao]$/i.test(clean)) return { ...EMPTY_DATE, unknown: true }
 
   // Both "c." and "ca." are accepted, with or without a space, because those
   // are the two forms found in catalogs. Composing always emits "c. ".

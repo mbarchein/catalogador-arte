@@ -1,3 +1,12 @@
+## 27 de diciembre de 2026
+
+### Interfaz
+
+**Una fecha que no se puede determinar ya se puede decir**
+
+- Junto a «Aproximada», «Rango» y «Sin confirmar» hay un botón nuevo: **«Desconocida»**.
+- La ficha dirá «Fecha desconocida». «Sin fecha» queda para las obras que están por investigar.
+
 ## 26 de septiembre de 2026
 
 ### Correcciones
