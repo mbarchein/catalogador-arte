@@ -32,8 +32,11 @@ const KEY = 'catalogador.artworks-mirror'
  * `physical_place_id`, so every artwork in it would read as having no location
  * and the filter would answer nothing. There is nothing to migrate — the mirror
  * is a copy of the catalog and it is rebuilt from the server on the next load.
+ *
+ * And to 4 when the framing got its own condition and its elements (RF-219, RF-222): a row without those columns
+ * would reach the record as `undefined`, where the type promises a string.
  */
-const VERSION = 3
+const VERSION = 4
 
 /** Name of the service worker cache holding the image bytes. */
 export const IMAGE_CACHE = 'imagenes-obras'

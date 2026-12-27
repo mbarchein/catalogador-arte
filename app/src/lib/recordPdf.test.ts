@@ -52,6 +52,12 @@ const ARTWORK: Artwork = {
   signature_description: 'ángulo inferior derecho',
   dated_on_artwork: 'NO',
   conservation_status: 'GOOD',
+  conservation_notes: '',
+  frame_conservation_status: 'FAIR',
+  frame_conservation_notes: '',
+  framing_elements: [],
+  framing_other: '',
+  framing_type: 'UNREVIEWED',
   physical_place_id: 'p1',
   existence_status: 'PRESERVED',
   photographed: false,
@@ -100,6 +106,8 @@ describe('recordLines', () => {
   it('translates the codes to the interface labels', () => {
     expect(valueOf('Fondo')).toBe('Pruebas')
     expect(valueOf('Conservación')).toBe('Bueno')
+    // RF-219: the framing has its own.
+    expect(valueOf('Enmarcado')).toBe('Regular')
   })
 
   it('describes the signature when there is a description', () => {

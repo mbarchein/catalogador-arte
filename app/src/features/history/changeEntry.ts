@@ -17,6 +17,8 @@
  * and that is why it is separate from the screen and tested.
  */
 
+import { framingLogText } from '../../lib/framing'
+
 /** The two things that are audited. */
 export type AuditedEntity = 'ARTWORK' | 'IMAGE'
 
@@ -80,7 +82,13 @@ const FIELD_LABEL: Readonly<Record<string, string>> = {
   date_note: 'la nota de la fecha',
   execution_date: 'la fecha de ejecución',
   // ── Conservación, existencia y sitio ─────────────────────
-  conservation_status: 'el estado de conservación',
+  conservation_status: 'la conservación de la obra',
+  conservation_notes: 'las observaciones de conservación de la obra',
+  frame_conservation_status: 'la conservación del enmarcado',
+  frame_conservation_notes: 'las observaciones de conservación del enmarcado',
+  framing_elements: 'la enmarcación',
+  framing_other: 'la enmarcación',
+  framing_type: 'el tipo de enmarcación',
   existence_status: 'si la obra existe',
   physical_place_id: 'la ubicación',
   physical_location: 'la ubicación',
@@ -325,6 +333,8 @@ export function changeDetail(
     if (value === null) return 'sin dato'
     const text = value.trim()
     if (text === '') return 'sin dato'
+    const framing = framingLogText(row.column_name, text)
+    if (framing !== null) return framing
     return text.length > limit ? `${text.slice(0, limit)}…` : text
   }
   return { before: show(row.old_value), after: show(row.new_value) }

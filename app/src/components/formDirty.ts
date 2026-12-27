@@ -30,8 +30,8 @@
  *
  * It only looks at the fields the starting state declares, which leaves out whatever the sheet
  * carries on top that is not the form's. This project's drafts are flat
- * (`DocumentFields`, `ReferenceEdit`…); a value that is not primitive is compared by
- * identity, and if a nested one ever needs comparing, it is compared in the sheet and
+ * (`DocumentFields`, `ReferenceEdit`…); a list is compared item by item (the framing
+ * elements, RF-222), any other value that is not primitive is compared by identity, and if a nested one ever needs comparing, it is compared in the sheet and
  * added with an `||`.
  */
 export function draftDirty<T extends object>(current: T, initial: T): boolean {
@@ -47,6 +47,9 @@ function sameValue(a: unknown, b: unknown): boolean {
   // Null and undefined are the same «no datum» for a form: a field the row brings as null
   // and the draft leaves unset is not a correction.
   if (a == null && b == null) return true
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, i) => Object.is(item, b[i]))
+  }
   return Object.is(a, b)
 }
 

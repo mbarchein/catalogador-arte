@@ -803,19 +803,22 @@ export function ToggleChip({
   label,
   active,
   onChange,
+  disabled = false,
 }: {
   label: string
   active: boolean
   onChange: (v: boolean) => void
+  disabled?: boolean
 }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={active}
+      disabled={disabled}
       onClick={() => onChange(!active)}
       className={`flex min-h-touch items-center justify-center rounded-lg border-2 px-2 py-2
-                  text-center text-sm font-medium leading-tight transition ${
+                  text-center text-sm font-medium leading-tight transition disabled:opacity-40 ${
                     active
                       ? 'border-stone-800 bg-stone-800 text-white'
                       : 'border-stone-300 bg-white text-stone-700'

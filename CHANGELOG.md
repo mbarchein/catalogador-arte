@@ -2,10 +2,26 @@
 
 ### Interfaz
 
+**La conservación de la obra y la del enmarcado, por separado**
+
+- Cada una tiene su estado, con los mismos valores de siempre, y **sus propias observaciones**.
+- El enmarcado tiene un valor más: **«Sin marco»**.
+- Lo que ya estaba anotado queda como estado de la obra. El enmarcado empieza en «Sin revisar».
+- La ficha en PDF imprime los dos estados.
+
+**De qué es el marco, en su propio grupo**
+
+- La ficha tiene un grupo nuevo, **«Enmarcación»**: madera, aluminio, plástico, vidrio, paspartú,
+  bastidor, hembrilla u otro. Se marcan todos los que haga falta.
+- **«Sin marco»** inhabilita los demás. Da igual marcarlo aquí o en la conservación del enmarcado.
+- También se anota si la enmarcación es **profesional o no**.
+- En las obras que ya estaban, empieza en «Sin revisar».
+
 **Una fecha que no se puede determinar ya se puede decir**
 
 - Junto a «Aproximada», «Rango» y «Sin confirmar» hay un botón nuevo: **«Desconocida»**.
 - La ficha dirá «Fecha desconocida». «Sin fecha» queda para las obras que están por investigar.
+- También en las **exposiciones**, que hasta ahora exigían al menos el año. Salen al final del listado.
 
 ## 26 de septiembre de 2026
 

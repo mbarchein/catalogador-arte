@@ -11,9 +11,18 @@ import {
 import { useAuth, useEditingAccess } from '../../auth/AuthContext'
 import { Layout } from '../../components/Layout'
 import { NoteRow } from '../documentary/NoteText'
+import { ConservationFields, conservationColumns } from './ConservationFields'
+import { FramingFields } from './FramingFields'
 import { WhenNearby } from '../../components/WhenNearby'
 import { supabase } from '../../lib/supabase'
 import { displayDate } from '../../lib/dates'
+import {
+  FRAMING_TYPE_LABEL,
+  frameConservationText,
+  framingColumns,
+  framingText,
+  hasNoFrame,
+} from '../../lib/framing'
 import { existenceNotice, attributedTitleNotice, displayMeasurements, displayTitle } from '../../lib/title'
 import {
   ARTIST_LABEL,
@@ -432,9 +441,34 @@ export function ArtworkPage() {
         <section className="card mb-3">
           <h2 className="mb-2 font-medium">Conservación y localización</h2>
           <dl className="divide-y divide-stone-100">
-            <DataRow label="Conservación" value={CONSERVATION_LABEL[artwork.conservation_status]} />
+            {/* RF-219: the artwork and its framing, each with its notes when there are any. */}
+            <DataRow label="Obra" value={CONSERVATION_LABEL[artwork.conservation_status]} />
+            {artwork.conservation_notes !== '' && (
+              <NoteRow label="Observaciones de la obra" value={artwork.conservation_notes} />
+            )}
+            <DataRow
+              label="Enmarcado"
+              value={frameConservationText(artwork)}
+            />
+            {artwork.frame_conservation_notes !== '' && (
+              <NoteRow
+                label="Observaciones del enmarcado"
+                value={artwork.frame_conservation_notes}
+              />
+            )}
             <DataRow label="Existencia" value={EXISTENCE_LABEL[artwork.existence_status]} />
             <DataRow label="Ubicación" value={placePathText(placeTree, artwork.physical_place_id)} />
+          </dl>
+        </section>
+
+        {/* RF-222 */}
+        <section className="card mb-3">
+          <h2 className="mb-2 font-medium">Enmarcación</h2>
+          <dl className="divide-y divide-stone-100">
+            <DataRow label="Elementos" value={framingText(artwork)} />
+            {!hasNoFrame(artwork) && (
+              <DataRow label="Tipo" value={FRAMING_TYPE_LABEL[artwork.framing_type]} />
+            )}
           </dl>
         </section>
 
@@ -1124,7 +1158,8 @@ function EditForm({
         signed: data.signed,
         signature_description: data.signature_description.trim(),
         dated_on_artwork: data.dated_on_artwork,
-        conservation_status: data.conservation_status,
+        ...conservationColumns(data),
+        ...framingColumns(data),
         existence_status: data.existence_status,
         physical_place_id: data.physical_place_id,
         measurements_verified: data.measurements_verified,
@@ -1323,15 +1358,9 @@ function EditForm({
       </FieldGroup>
 
       <FieldGroup title="Conservación y localización">
-        <Chips
-          id="e-conservation"
-          label="Estado de conservación"
-          options={Object.entries(CONSERVATION_LABEL).map(([v, t]) => ({
-            value: v as Artwork['conservation_status'],
-            text: t,
-          }))}
-          value={data.conservation_status}
-          onChange={(v) => set('conservation_status', v)}
+        <ConservationFields
+          data={data}
+          onChange={(patch) => setData((d) => ({ ...d, ...patch }))}
         />
 
         <Chips
@@ -1355,6 +1384,8 @@ function EditForm({
           addPlaceInside={addPlaceInside}
         />
       </FieldGroup>
+
+      <FramingFields data={data} onChange={(next) => setData((d) => ({ ...d, ...next }))} />
 
       <FieldGroup title="Estado del proceso" hint="uso interno, no se publica">
         <Toggle

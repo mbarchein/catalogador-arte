@@ -22,6 +22,7 @@ import { displayDate } from './dates'
 import { computeTarget, signedUrl } from './images'
 import { supabase } from './supabase'
 import { displayMeasurements, displayTitle } from './title'
+import { frameConservationText } from './framing'
 import {
   ARTIST_LABEL,
   CONSERVATION_LABEL,
@@ -80,6 +81,8 @@ export function recordLines(artwork: Artwork, placePath = ''): RecordLine[] {
           : TRI_STATE_LABEL[artwork.signed],
     },
     { label: 'Conservación', value: CONSERVATION_LABEL[artwork.conservation_status] },
+    // Without either one's notes: they are free text, and the sheet has a fixed height.
+    { label: 'Enmarcado', value: frameConservationText(artwork) },
     { label: 'Existencia', value: EXISTENCE_LABEL[artwork.existence_status] },
     { label: 'Ubicación', value: datum(placePath) },
   ]

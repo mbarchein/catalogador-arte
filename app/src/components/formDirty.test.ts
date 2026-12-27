@@ -54,6 +54,11 @@ describe('draftDirty, ¿se ha escrito algo?', () => {
     expect(draftDirty({ ...guardado, title: '' }, guardado)).toBe(true)
   })
 
+  it('una lista con lo mismo dentro no es una corrección (RF-222)', () => {
+    expect(draftDirty({ marcas: ['a', 'b'] }, { marcas: ['a', 'b'] })).toBe(false)
+    expect(draftDirty({ marcas: ['a'] }, { marcas: ['a', 'b'] })).toBe(true)
+  })
+
   it('solo mira los campos del punto de partida, no lo que la hoja lleve encima', () => {
     const current = { ...VACIO, saving: true } as unknown as typeof VACIO
     expect(draftDirty(current, VACIO)).toBe(false)

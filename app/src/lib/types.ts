@@ -34,6 +34,20 @@ export type ConservationStatusValue =
   | 'NEEDS_URGENT_RESTORATION'
   | 'UNREVIEWED'
 
+/** What the framing is made of (RF-222). The empty list is «sin revisar»; NO_FRAME goes alone. */
+export type FramingElementValue =
+  | 'NO_FRAME'
+  | 'WOOD'
+  | 'ALUMINIUM'
+  | 'PLASTIC'
+  | 'GLASS'
+  | 'MOUNT'
+  | 'STRETCHER'
+  | 'SCREW_EYE'
+  | 'OTHER'
+
+export type FramingTypeValue = 'PROFESSIONAL' | 'NON_PROFESSIONAL' | 'UNREVIEWED'
+
 export type ExistenceStatusValue =
   | 'PRESERVED'
   | 'DESTROYED'
@@ -750,7 +764,15 @@ export interface Artwork {
   signed: TriState
   signature_description: string
   dated_on_artwork: TriState
+  /** Condition of the artwork itself; its framing has its own (RF-219). */
   conservation_status: ConservationStatusValue
+  conservation_notes: string
+  frame_conservation_status: ConservationStatusValue
+  frame_conservation_notes: string
+  framing_elements: FramingElementValue[]
+  /** What «Otro» is. Empty unless OTHER is in the list. */
+  framing_other: string
+  framing_type: FramingTypeValue
   /**
    * Where the artwork is: a node of `physical_places` (ADR-006). Null is
    * legitimate — cataloging with the piece in front of you cannot demand
