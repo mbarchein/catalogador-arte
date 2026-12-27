@@ -3,8 +3,10 @@ import { useAutoClear } from '../../components/useAutoClear'
 import { Link, Navigate, useMatch, useNavigate, useParams } from 'react-router'
 import { useAuth, useEditingAccess } from '../../auth/AuthContext'
 import { Layout } from '../../components/Layout'
-import { ActionBar, LoadingNotice } from '../../components/ui'
-import { draftDirty } from '../../components/formDirty'
+import { LoadingNotice, Toast } from '../../components/ui'
+import { EditBar } from '../../components/EditBar'
+import { changedKeys } from '../../components/formDirty'
+import { useEditExit, type EditExit } from '../../components/useEditExit'
 import { useUnloadGuard } from '../../components/useUnloadGuard'
 import { displayExhibitionDates } from '../documentary/documentaryFormat'
 import type { ExhibitionRow } from '../documentary/documentaryRows'
@@ -71,6 +73,10 @@ export function ExhibitionPage() {
     useExhibition(id)
   const artworks = useExhibitionArtworks(id)
   const documents = useExhibitionDocuments(id)
+  const exit = useEditExit(editing && editAccess === 'allowed', `/exhibitions/${id}`)
+  // Said on the record, which is the same component: it confirms that editing is over.
+  const [saved, setSaved] = useState('')
+  useAutoClear(saved, () => setSaved(''))
 
   if (loading && exhibition === null) return <LoadingNotice>Cargando la exposición…</LoadingNotice>
 
@@ -97,8 +103,10 @@ export function ExhibitionPage() {
 
   return (
     <Layout
-      title={exhibition.title.trim()}
-      back="/exhibitions"
+      title={editing ? `Editando ${exhibition.title.trim()}` : exhibition.title.trim()}
+      back={editing ? `/exhibitions/${id}` : '/exhibitions'}
+      editing={editing}
+      onBack={editing ? exit.cancel : undefined}
       action={
         canEdit && !editing ? (
           <button
@@ -111,20 +119,25 @@ export function ExhibitionPage() {
         ) : undefined
       }
     >
+      {saved !== '' && <Toast>{saved}</Toast>}
+
       {error && (
         <p role="alert" className="card mb-3 text-sm text-red-700">
           {error}
         </p>
       )}
 
+      {/* Mounted anew on each edit: otherwise what was discarded came back on re-entering. */}
       <ExhibitionRecord
+        key={editing ? 'edit' : 'view'}
         exhibition={exhibition}
         writable={editing}
         saving={saving}
         artworkCount={activeParticipantCount(artworks.rows)}
         onSave={save}
         onSetActive={setActive}
-        onLeaveEditing={() => navigate(`/exhibitions/${id}`)}
+        exit={exit}
+        onSaved={() => setSaved('Guardado')}
       />
 
       {/* RF-518: el cartel, y va aquí arriba porque es lo que dice de un vistazo qué
@@ -178,7 +191,8 @@ function ExhibitionRecord({
   artworkCount,
   onSave,
   onSetActive,
-  onLeaveEditing,
+  exit,
+  onSaved,
 }: {
   exhibition: ExhibitionRow
   writable?: boolean
@@ -187,15 +201,19 @@ function ExhibitionRecord({
   artworkCount: number
   onSave: (draft: ExhibitionDraft) => Promise<string | null>
   onSetActive: (active: boolean) => Promise<string | null>
-  onLeaveEditing: () => void
+  exit: EditExit
+  onSaved: () => void
 }) {
   const { canEdit } = useAuth()
   const canWrite = canWriteBlock(writable, canEdit)
 
   const [draft, setDraft] = useState<ExhibitionDraft>(() => exhibitionDraft(exhibition))
   const [failure, setFailure] = useState<string | null>(null)
-  // Same case as an artwork's form: reloading with something corrected throws it away.
-  useUnloadGuard(saving || draftDirty(draft, exhibitionDraft(exhibition)))
+  // While it saves, a reload cuts the write half-done; the rest is `useEditExit`'s.
+  useUnloadGuard(saving)
+  const changes = changedKeys(draft, exhibitionDraft(exhibition)).length
+  const { setChanges } = exit
+  useEffect(() => setChanges(writable ? changes : 0), [writable, changes, setChanges])
   const [confirmingRetire, setConfirmingRetire] = useState(false)
 
   // The draft is rebuilt when the stored record changes —on entering editing,
@@ -217,7 +235,8 @@ function ExhibitionRecord({
       setFailure(message)
       return
     }
-    onLeaveEditing()
+    onSaved()
+    exit.finish()
   }
 
   return (
@@ -299,27 +318,18 @@ function ExhibitionRecord({
         )}
       </section>
 
-      <ActionBar
+      <EditBar
+        exit={exit}
+        saving={saving}
+        onSave={() => void saveDraft()}
         notice={
           failure !== null ? (
-            <p role="alert" className="rounded-lg bg-red-50 p-2 text-sm text-red-800">
+            <p role="alert" className="mb-2 rounded-lg bg-red-50 p-2 text-sm text-red-800">
               {failure}
             </p>
           ) : undefined
         }
-      >
-        <button
-          type="button"
-          className="btn-primary flex-1"
-          disabled={saving}
-          onClick={() => void saveDraft()}
-        >
-          {saving ? 'Guardando…' : 'Guardar'}
-        </button>
-        <button type="button" className="btn-secondary" disabled={saving} onClick={onLeaveEditing}>
-          Cancelar
-        </button>
-      </ActionBar>
+      />
     </>
   )
 }

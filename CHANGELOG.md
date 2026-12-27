@@ -2,6 +2,15 @@
 
 ### Interfaz
 
+**Se nota cuándo se está editando**
+
+- Al editar una obra o una exposición, la cabecera se pone **ámbar**, con un lápiz y «Editando», y el
+  fondo pasa a crema.
+- Junto a «Guardar» se lee **cuántos cambios hay sin guardar**. Sin cambios, el botón está apagado.
+- Salir con cambios pendientes **pregunta antes**, también con el botón «atrás» del teléfono y al
+  tocar una pestaña del menú.
+- Al guardar, la ficha dice «Guardado».
+
 **La conservación de la obra y la del enmarcado, por separado**
 
 - Cada una tiene su estado, con los mismos valores de siempre, y **sus propias observaciones**.
@@ -22,6 +31,12 @@
 - Junto a «Aproximada», «Rango» y «Sin confirmar» hay un botón nuevo: **«Desconocida»**.
 - La ficha dirá «Fecha desconocida». «Sin fecha» queda para las obras que están por investigar.
 - También en las **exposiciones**, que hasta ahora exigían al menos el año. Salen al final del listado.
+
+### Correcciones
+
+**Lo descartado en una exposición, descartado queda**
+
+- Al cancelar la edición de una exposición, lo escrito volvía a aparecer al editarla de nuevo.
 
 ## 26 de septiembre de 2026
 

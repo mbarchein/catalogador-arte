@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { useState, type ReactNode } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { FooterMenu } from './FooterMenu'
+import { PenIcon } from './ui'
 
 function BackIcon() {
   return (
@@ -39,6 +40,8 @@ export function Layout({
   action,
   headerContent,
   tabs = true,
+  editing = false,
+  onBack,
 }: {
   children: ReactNode
   /** Short title of the view, next to the back button. */
@@ -62,20 +65,34 @@ export function Layout({
    * broken buttons.
    */
   tabs?: boolean
+  /**
+   * The view is an edit form (RF-314): amber header with a pencil, over a cream page. The
+   * colour is never the only sign — in full sun it is not seen, and the title says it too.
+   */
+  editing?: boolean
+  /** Replaces the back button's way out, for a view that may have to ask first. */
+  onBack?: () => void
 }) {
   const navigate = useNavigate()
   const { key } = useLocation()
 
   function goBack() {
+    if (onBack) return onBack()
     // location.key is 'default' only on the first entry (direct link, reload):
     // any other value means there is in-app history.
     if (key !== 'default') navigate(-1)
     else if (back) navigate(back)
   }
 
-  return (
+  const view = (
     <div className="mx-auto flex min-h-screen max-w-3xl flex-col">
-      <header className="sticky top-0 z-10 border-b border-stone-200 bg-stone-100/95 px-2 py-2 backdrop-blur">
+      <header
+        className={`sticky top-0 z-10 border-b px-2 py-2 ${
+          editing
+            ? 'border-amber-500 bg-amber-300'
+            : 'border-stone-200 bg-stone-100/95 backdrop-blur'
+        }`}
+      >
         <div className="flex items-center gap-1">
           {back ? (
             <button
@@ -92,7 +109,10 @@ export function Layout({
           {headerContent ? (
             <div className="min-w-0 flex-1">{headerContent}</div>
           ) : (
-            <span className="min-w-0 flex-1 truncate font-semibold">{title ?? 'Catalogador'}</span>
+            <span className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
+              {editing && <PenIcon className="h-5 w-5 shrink-0" />}
+              <span className="truncate">{title ?? 'Catalogador'}</span>
+            </span>
           )}
           {action && <div className="shrink-0 pr-1">{action}</div>}
         </div>
@@ -103,6 +123,8 @@ export function Layout({
       {tabs && <FooterMenu />}
     </div>
   )
+  // The tint reaches the edges of the window, not just the column.
+  return <div className={editing ? 'bg-amber-50' : undefined}>{view}</div>
 }
 
 /**

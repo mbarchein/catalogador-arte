@@ -39,7 +39,14 @@ export function draftDirty<T extends object>(current: T, initial: T): boolean {
   // are interfaces (`DocumentFields`, `ReferenceEdit`) and an interface has no index
   // signature, so narrowing the values in the type would force touching all of them.
   // What is compared is narrowed below, which is where it can be checked.
-  return (Object.keys(initial) as (keyof T)[]).some((key) => !sameValue(current[key], initial[key]))
+  return changedKeys(current, initial).length > 0
+}
+
+/** Which fields differ, by the same rules as `draftDirty`. */
+export function changedKeys<T extends object>(current: T, initial: T): (keyof T & string)[] {
+  return (Object.keys(initial) as (keyof T & string)[]).filter(
+    (key) => !sameValue(current[key], initial[key]),
+  )
 }
 
 function sameValue(a: unknown, b: unknown): boolean {

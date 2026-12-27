@@ -43,10 +43,12 @@ import {
   composeDate,
   type StructuredDate,
 } from '../../lib/structuredDate'
-import { draftDirty } from '../../components/formDirty'
+import { changedKeys } from '../../components/formDirty'
+import { EditBar } from '../../components/EditBar'
+import { useAutoClear } from '../../components/useAutoClear'
+import { useEditExit, type EditExit } from '../../components/useEditExit'
 import { useUnloadGuard } from '../../components/useUnloadGuard'
 import {
-  ActionBar,
   BanIcon,
   CameraIcon,
   ChevronLeftIcon,
@@ -58,6 +60,7 @@ import {
   OptionCards,
   PenIcon,
   TagIcon,
+  Toast,
   Toggle,
   ToggleChip,
   TriStateIcons,
@@ -73,6 +76,7 @@ import { DocumentsSection } from '../documentary/documents'
 import { ExternalLinksSection } from '../documentary/links'
 import { RelationshipsSection } from '../documentary/relationships'
 import { ChangeHistorySection } from '../history/ChangeHistorySection'
+import { fieldLabel } from '../history/changeEntry'
 import { DateCertainty } from './DateCertainty'
 import { ArtworkGallery } from './ArtworkGallery'
 import { parseView } from './listView'
@@ -150,6 +154,14 @@ export function ArtworkPage() {
     [query],
   )
   const listPath = query === '' ? '/' : `/?${query}`
+
+  const exit = useEditExit(
+    editing && editAccess === 'allowed',
+    `/artwork/${id}${query === '' ? '' : `?${query}`}`,
+  )
+  // Said on the record, which is the same component: it confirms that editing is over.
+  const [saved, setSaved] = useState('')
+  useAutoClear(saved, () => setSaved(''))
 
   /**
    * Passing to another artwork REPLACES the history entry, like the filters of
@@ -273,7 +285,7 @@ export function ArtworkPage() {
   // record that is read does not depend on the role and must not be delayed by it.
   if (editing && editAccess === 'loading') {
     return (
-      <Layout title={`Editando ${artwork.catalog_id}`} back={`/artwork/${id}`}>
+      <Layout title={`Editando ${artwork.catalog_id}`} back={`/artwork/${id}`} editing>
         <p className="text-sm text-stone-600">Cargando…</p>
       </Layout>
     )
@@ -284,14 +296,20 @@ export function ArtworkPage() {
 
   if (editing) {
     return (
-      <Layout title={`Editando ${artwork.catalog_id}`} back={`/artwork/${id}`}>
+      <Layout
+        title={`Editando ${artwork.catalog_id}`}
+        back={`/artwork/${id}`}
+        editing
+        onBack={exit.cancel}
+      >
         <EditForm
           artwork={artwork}
           onDone={async () => {
             await reload()
-            navigate(recordPath(id), { replace: true })
+            setSaved('Guardado')
+            exit.finish()
           }}
-          onCancel={() => navigate(recordPath(id), { replace: true })}
+          exit={exit}
         />
         {/* Los bloques documentales, y aquí es donde se pueden escribir: la
             ficha que se lee no ofrece cambiar nada (RF-308).
@@ -340,6 +358,8 @@ export function ArtworkPage() {
         ) : undefined
       }
     >
+      {saved !== '' && <Toast>{saved}</Toast>}
+
       {/* Everything the gesture moves goes inside, remounted per record so it
           slides in from the side the finger went. */}
       <SwipeArea
@@ -1047,24 +1067,18 @@ function Badge({ active, text }: { active: boolean; text: string }) {
 function EditForm({
   artwork,
   onDone,
-  onCancel,
+  exit,
 }: {
   artwork: Artwork
   onDone: () => Promise<void>
-  onCancel: () => void
+  exit: EditExit
 }) {
   const [data, setData] = useState(artwork)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  /**
-   * A reload with the form touched takes the corrections away (RNF-106).
-   *
-   * `draftDirty` and not `data !== artwork`: the state is replaced on every keystroke, so
-   * comparing by identity would ask also after writing and deleting one letter —
-   * and a warning that comes up over an untouched form is the one dismissed unread.
-   * While it saves too, since there a reload cuts the write half-done.
-   */
-  useUnloadGuard(saving || draftDirty(data, artwork))
+  // While it saves, a reload cuts the write half-done (RNF-106). What is pending of being
+  // saved is guarded by `useEditExit`, which is told below how much it is.
+  useUnloadGuard(saving)
   // Controlled vocabulary for "Tipo de obra" (RF-213). Only editors reach
   // this form, so offering the add-to-catalog row is always legitimate here.
   const { types: artworkTypes, addType } = useArtworkTypes()
@@ -1122,14 +1136,24 @@ function EditForm({
   // normalized away before the next digit arrived. Shown and typed the
   // Spanish way, with a comma.
   const toMeasureText = (v: number | null) => (v == null ? '' : String(v).replace('.', ','))
-  const [measures, setMeasures] = useState({
+  const storedMeasures = {
     height: toMeasureText(artwork.height_cm),
     width: toMeasureText(artwork.width_cm),
     depth: toMeasureText(artwork.depth_cm),
-  })
+  }
+  const [measures, setMeasures] = useState(storedMeasures)
+
+  // Counted by the name the user knows the field by: a date is one change and not three.
+  const changes =
+    new Set(changedKeys(data, artwork).map((column) => fieldLabel(column))).size +
+    changedKeys(measures, storedMeasures).length
+  const { setChanges } = exit
+  useEffect(() => setChanges(changes), [changes, setChanges])
 
   async function save(e: React.FormEvent) {
     e.preventDefault()
+    // Enter in a field also submits, with the button switched off or not.
+    if (saving || changes === 0) return
     setSaving(true)
     setError(null)
 
@@ -1433,22 +1457,17 @@ function EditForm({
 
       {/* Save and cancel always under the thumb: the form is long and the save
           error appears next to the button just pressed. */}
-      <ActionBar
+      <EditBar
+        exit={exit}
+        saving={saving}
         notice={
           error ? (
-            <p role="alert" className="rounded-lg bg-red-50 p-2 text-sm text-red-800">
+            <p role="alert" className="mb-2 rounded-lg bg-red-50 p-2 text-sm text-red-800">
               No se ha podido guardar: {error}
             </p>
           ) : null
         }
-      >
-        <button className="btn-primary min-h-[3.25rem] flex-1 text-base" disabled={saving}>
-          {saving ? 'Guardando…' : 'Guardar'}
-        </button>
-        <button type="button" className="btn-secondary" onClick={onCancel} disabled={saving}>
-          Cancelar
-        </button>
-      </ActionBar>
+      />
     </form>
   )
 }
