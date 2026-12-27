@@ -11,6 +11,11 @@
   tocar una pestaña del menú.
 - Al guardar, la ficha dice «Guardado».
 
+**La varita del recorte dice que está trabajando**
+
+- Mientras busca el borde del cuadro, su icono **gira en ámbar** y los demás mandos se bloquean.
+- Tocar ese mismo icono **cancela la búsqueda**.
+
 **La conservación de la obra y la del enmarcado, por separado**
 
 - Cada una tiene su estado, con los mismos valores de siempre, y **sus propias observaciones**.

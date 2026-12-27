@@ -34,6 +34,10 @@ describe('editorExit, salir del editor pela una capa a la vez (RF-1205)', () => 
     expect(editorExit({ ...cerrado, eyedropper: true })).toBe('DISARM_EYEDROPPER')
   })
 
+  it('RF-410: mientras busca los bordes, cancela la búsqueda y no sale', () => {
+    expect(editorExit({ ...cerrado, analysing: true })).toBe('CANCEL_ANALYSIS')
+  })
+
   it('la salida del editor no pela nada, ni con un panel abierto', () => {
     // The ✕, «Cancelar» and «Aplicar» are visible with the panel open. From there
     // «Aplicar» applies: peeling first would be a button that does nothing.

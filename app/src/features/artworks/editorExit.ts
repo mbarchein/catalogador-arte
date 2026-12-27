@@ -17,6 +17,8 @@
 
 /** The layers that are up, from the component's state. */
 export type EditorLayers = {
+  /** The borders are being looked for: while it lasts everything else is locked (RF-410). */
+  analysing?: boolean
   eyedropper: boolean
   /** Whether the colour or camera-data panel has the footer, instead of the tools. */
   panelOpen: boolean
@@ -29,10 +31,16 @@ export type EditorLayers = {
   leaving: boolean
 }
 
-export type EditorExit = 'DISARM_EYEDROPPER' | 'CLOSE_PANEL' | 'LEAVE'
+export type EditorExit = 'CANCEL_ANALYSIS' | 'DISARM_EYEDROPPER' | 'CLOSE_PANEL' | 'LEAVE'
 
-export function editorExit({ eyedropper, panelOpen, leaving }: EditorLayers): EditorExit {
+export function editorExit({
+  analysing = false,
+  eyedropper,
+  panelOpen,
+  leaving,
+}: EditorLayers): EditorExit {
   if (leaving) return 'LEAVE'
+  if (analysing) return 'CANCEL_ANALYSIS'
   // Innermost first: the eyedropper arms OVER the colour panel, so disarming it
   // has to come before closing the panel it was armed from.
   if (eyedropper) return 'DISARM_EYEDROPPER'

@@ -67,6 +67,7 @@ import {
 import { DataIcon, PhotoDataPanel } from './PhotoDataPanel'
 import { liftTakesSample, pointerIntent } from './pickGesture'
 import {
+  ProgressRing,
   CropIcon,
   ImageIcon,
   MoveIcon,
@@ -100,6 +101,9 @@ const MAX_ZOOM = 8
 /** Wheel notches to doublings: a notch of 100 units is about a 20 % step. */
 const WHEEL_TO_ZOOM = 0.0018
 
+/** Lets the browser paint and attend to the taps that are waiting. */
+const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 50))
+
 /** Distance from the loupe to the edges of the working surface. */
 const LOUPE_INSET = '0.75rem'
 
@@ -110,7 +114,8 @@ const LOUPE_INSET = '0.75rem'
  */
 type Analysis =
   | { status: 'idle' }
-  | { status: 'working' }
+  /** `before` is what cancelling goes back to. */
+  | { status: 'working'; before: Analysis }
   | { status: 'none' }
   | { status: 'found'; suggestion: EdgeSuggestion; choice: 'outer' | 'inner' }
 
@@ -443,6 +448,10 @@ export function PhotoEditor({
   // editor, invalidates the previous answer instead of letting it arrive late
   // and move a rectangle the cataloger is already dragging.
   const analysisTicket = useRef(0)
+  const analysisRef = useRef<Analysis>(analysis)
+  analysisRef.current = analysis
+  /** While the borders are looked for, everything but the wand is locked (RF-410). */
+  const analysing = analysis.status === 'working'
   const appliedRef = useRef(false)
   /** Set by `close`: leave the editor without peeling any layer first. */
   const leavingRef = useRef(false)
@@ -495,10 +504,15 @@ export function PhotoEditor({
    */
   function peelLayer(): 'PEELED' | 'LEAVE' {
     const exit = editorExit({
+      analysing: analysisRef.current.status === 'working',
       eyedropper: eyedropperRef.current,
       panelOpen: panelRef.current !== 'TOOLS',
       leaving: leavingRef.current,
     })
+    if (exit === 'CANCEL_ANALYSIS') {
+      cancelAnalysis()
+      return 'PEELED'
+    }
     if (exit === 'DISARM_EYEDROPPER') {
       setEyedropper(false)
       setAim(null)
@@ -832,10 +846,15 @@ export function PhotoEditor({
   async function suggest() {
     const ticket = analysisTicket.current + 1
     analysisTicket.current = ticket
-    setAnalysis({ status: 'working' })
+    setAnalysis((before) => ({ status: 'working', before }))
+    // The search itself holds the main thread. One pause before it, so the icon gets to
+    // change; and one after, so a tap on it meanwhile is heard before the answer lands.
+    await nextTask()
+    if (analysisTicket.current !== ticket) return
     // The rotation at the moment of asking: the detector reads the photograph as
     // it was decoded and the crop lives over the rotated one.
     const suggestion = await suggestArtworkCrop(source, rotation)
+    await nextTask()
     // A second request, or a closed editor, makes this answer stale.
     if (analysisTicket.current !== ticket) return
     if (!suggestion) {
@@ -846,6 +865,15 @@ export function PhotoEditor({
     // The rectangle that was there is kept before overwriting it: see `replaced`.
     setReplaced(cropRef.current ?? centeredCrop())
     load(suggestion.outer)
+  }
+
+  /**
+   * Gives up waiting. The work already under way cannot be stopped, but its answer arrives
+   * stale and is thrown away.
+   */
+  function cancelAnalysis() {
+    analysisTicket.current += 1
+    setAnalysis((a) => (a.status === 'working' ? a.before : a))
   }
 
   /**
@@ -1079,7 +1107,7 @@ export function PhotoEditor({
   function helpText(): string {
     if (!canRestoreOriginal)
       return 'Sobre la copia de consulta solo puedes girar y recortar más: el color ya viene aplicado.'
-    if (analysis.status === 'working') return 'Analizando la fotografía para reconocer el borde del cuadro…'
+    if (analysing) return 'Buscando el borde del cuadro… Toca el icono para cancelar.'
     if (analysis.status === 'none')
       return 'No he reconocido el borde del cuadro: arrastra las esquinas para recortarlo a mano.'
     if (analysis.status === 'found' && analysis.suggestion.inner)
@@ -1589,7 +1617,10 @@ export function PhotoEditor({
           footer, where the row of tools already fills 308 of the 336 usable pixels of a
           360 px phone. Everything textual truncates instead of wrapping: a header that
           grows a second line is exactly the space this arrangement was chosen to save. */}
-      <div className="flex items-center gap-2 p-3 text-white">
+      <div
+        inert={analysing}
+        className={`flex items-center gap-2 p-3 text-white ${analysing ? 'opacity-40' : ''}`}
+      >
         <button
           type="button"
           aria-label="Cerrar sin aplicar"
@@ -1688,6 +1719,7 @@ export function PhotoEditor({
           double click that goes back to the whole photograph. */}
       <div
         ref={frameRef}
+        inert={analysing}
         onPointerDownCapture={trackPointer}
         onPointerDown={startPan}
         onPointerMove={onSurfacePointerMove}
@@ -2105,7 +2137,12 @@ export function PhotoEditor({
             {/* The two turns share a box, like the framing does: they are one pair —
                 the same thing in two directions— and grouped they read as a pair
                 instead of as two unrelated icons. */}
-            <div role="group" aria-label="Girar" className="flex shrink-0 gap-1 rounded-lg bg-white/10 p-1">
+            <div
+              role="group"
+              aria-label="Girar"
+              inert={analysing}
+              className={`flex shrink-0 gap-1 rounded-lg bg-white/10 p-1 ${analysing ? 'opacity-40' : ''}`}
+            >
               <button
                 type="button"
                 aria-label="Rotar a la izquierda"
@@ -2133,7 +2170,8 @@ export function PhotoEditor({
             <div
               role="group"
               aria-label="Encuadre"
-              className="flex shrink-0 gap-1 rounded-lg bg-white/10 p-1"
+              inert={analysing}
+              className={`flex shrink-0 gap-1 rounded-lg bg-white/10 p-1 ${analysing ? 'opacity-40' : ''}`}
             >
               {FRAMINGS.map(({ value, label, Icon }) => (
                 <button
@@ -2158,16 +2196,24 @@ export function PhotoEditor({
 
             <button
               type="button"
-              disabled={!ready || analysis.status === 'working' || !suggestionMakesSense}
-              aria-label={analysis.status === 'working' ? 'Analizando la fotografía…' : 'Sugerir recorte'}
-              title={analysis.status === 'working' ? 'Analizando la fotografía…' : 'Sugerir recorte'}
+              disabled={!ready || !suggestionMakesSense}
+              aria-label={analysing ? 'Cancelar la búsqueda del borde' : 'Sugerir recorte'}
+              title={analysing ? 'Cancelar la búsqueda del borde' : 'Sugerir recorte'}
+              aria-busy={analysing}
               aria-describedby="editor-help"
-              onClick={() => void suggest()}
-              className={`btn h-11 w-11 shrink-0 bg-white/10 p-0 text-white disabled:opacity-40 ${
-                analysis.status === 'working' ? 'animate-pulse' : ''
+              onClick={() => (analysing ? cancelAnalysis() : void suggest())}
+              className={`btn relative h-11 w-11 shrink-0 p-0 disabled:opacity-40 ${
+                analysing ? 'bg-amber-300 text-stone-900' : 'bg-white/10 text-white'
               }`}
             >
-              <WandIcon className="h-6 w-6" />
+              {analysing ? (
+                <>
+                  <ProgressRing percent={null} className="h-9 w-9" />
+                  <NoIcon className="absolute h-4 w-4" />
+                </>
+              ) : (
+                <WandIcon className="h-6 w-6" />
+              )}
             </button>
           </div>
 
@@ -2210,8 +2256,9 @@ export function PhotoEditor({
             {replaced && (
               <button
                 type="button"
+                disabled={analysing}
                 onClick={discardSuggestion}
-                className="btn min-h-touch w-full text-sm text-stone-300 underline underline-offset-4"
+                className="btn min-h-touch w-full text-sm text-stone-300 underline underline-offset-4 disabled:opacity-40"
               >
                 Deshacer la sugerencia
               </button>
@@ -2254,7 +2301,7 @@ export function PhotoEditor({
           {(rotation !== 0 || !isNoColor(color) || !canRestoreOriginal) && (
             <button
               type="button"
-              disabled={!canRestoreOriginal}
+              disabled={!canRestoreOriginal || analysing}
               aria-describedby="editor-help"
               onClick={() => {
                 setRotation(0)
@@ -2271,7 +2318,10 @@ export function PhotoEditor({
           </>
         )}
 
-        <div className="grid grid-cols-2 gap-2">
+        <div
+          inert={analysing}
+          className={`grid grid-cols-2 gap-2 ${analysing ? 'opacity-40' : ''}`}
+        >
           <button
             type="button"
             onClick={() => close(false)}
