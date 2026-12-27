@@ -11,6 +11,8 @@ import {
 } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
 import {
+  NOTE_CUT,
+  shareLines,
   generateRecordPdf,
   photoBoxSide,
   printableText,
@@ -108,6 +110,16 @@ describe('recordLines', () => {
     expect(valueOf('Conservación')).toBe('Bueno')
     // RF-219: the framing has its own.
     expect(valueOf('Enmarcado')).toBe('Regular')
+  })
+
+  it('la enmarcación va en una fila, con su tipo, y sin marco no se repite (RF-222)', () => {
+    const fila = (over: Partial<Artwork>) =>
+      recordLines({ ...ARTWORK, ...over }).find((l) => l.label === 'Enmarcación')?.value
+    expect(fila({ framing_elements: ['WOOD', 'GLASS'], framing_type: 'PROFESSIONAL' })).toBe(
+      'Madera, vidrio · profesional',
+    )
+    expect(fila({})).toBe('Sin revisar')
+    expect(fila({ framing_elements: ['NO_FRAME'] })).toBeUndefined()
   })
 
   it('describes the signature when there is a description', () => {
@@ -297,9 +309,12 @@ const splitImages = (images: Awaited<ReturnType<typeof imagePlacements>>) => {
   return { qr, photo: images.find((i) => i !== qr) }
 }
 
-async function pdfOf(loadPhoto: (catalogId: string) => Promise<RecordPhoto | null>) {
+async function pdfOf(
+  loadPhoto: (catalogId: string) => Promise<RecordPhoto | null>,
+  over: Partial<Artwork> = {},
+) {
   const blob = await generateRecordPdf(
-    ARTWORK,
+    { ...ARTWORK, ...over },
     PLACE_PATH,
     'https://catalogo.example',
     loadPhoto,
@@ -448,6 +463,42 @@ describe('the arrangement of the sheet', () => {
     const { photo } = splitImages(await imagePlacements((await pdfOf(withPhoto)).bytes))
     // The 12 pt below are for the printed URL, along the bottom edge.
     expect(photo!.y).toBeCloseTo(MARGIN + 12, 5)
+  })
+
+  it('imprime enteras las observaciones de conservación que caben (RF-219)', async () => {
+    const { bytes, prints } = await pdfOf(withPhoto, {
+      conservation_notes: 'Craquelado en el ángulo superior.',
+      frame_conservation_notes: 'Cristal roto.',
+    })
+    expect(prints('Craquelado en el ángulo superior.')).toBe(true)
+    expect(prints('Cristal roto.')).toBe(true)
+    expect(await textPlacement(bytes, NOTE_CUT)).toBeNull()
+  })
+
+  // Free text and a sheet of fixed height: what does not fit is said, never printed over
+  // the photograph nor lost in silence.
+  it('y las que no caben se cortan diciéndolo, sin pisar la fotografía', async () => {
+    const larga = 'pérdida de capa pictórica '.repeat(80)
+    const { bytes, prints } = await pdfOf(withPhoto, {
+      conservation_notes: larga,
+      frame_conservation_notes: larga,
+      framing_elements: ['WOOD', 'GLASS', 'MOUNT', 'STRETCHER', 'SCREW_EYE'],
+      framing_type: 'NON_PROFESSIONAL',
+    })
+    expect(prints(asHex(NOTE_CUT.slice(1)).toLowerCase())).toBe(true)
+    const { photo } = splitImages(await imagePlacements(bytes))
+    const ultima = await textPlacement(bytes, 'Castelar 4, mesa de Mario')
+    expect(ultima!.y).toBeGreaterThan(photo!.y + photo!.height)
+    const fecha = await textPlacement(bytes, 'Ficha generada el')
+    expect(ultima!.y).toBeGreaterThan(fecha!.y)
+  })
+
+  it('las dos observaciones se reparten el sitio, y lo que a una le sobra es de la otra', () => {
+    expect(shareLines([2, 3], 6)).toEqual([2, 3])
+    expect(shareLines([9, 9], 6)).toEqual([3, 3])
+    expect(shareLines([9, 1], 6)).toEqual([5, 1])
+    expect(shareLines([1, 9], 6)).toEqual([1, 5])
+    expect(shareLines([9, 9], -2)).toEqual([0, 0])
   })
 
   it('never lets the photograph rise above the QR', async () => {

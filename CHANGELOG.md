@@ -21,7 +21,8 @@
 - Cada una tiene su estado, con los mismos valores de siempre, y **sus propias observaciones**.
 - El enmarcado tiene un valor más: **«Sin marco»**.
 - Lo que ya estaba anotado queda como estado de la obra. El enmarcado empieza en «Sin revisar».
-- La ficha en PDF imprime los dos estados.
+- La ficha en PDF imprime los dos estados con sus observaciones, y también la enmarcación. Si unas
+  observaciones no caben en la hoja, lo dice, y el código QR lleva a la ficha completa.
 
 **De qué es el marco, en su propio grupo**
 

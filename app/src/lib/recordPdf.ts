@@ -22,7 +22,12 @@ import { displayDate } from './dates'
 import { computeTarget, signedUrl } from './images'
 import { supabase } from './supabase'
 import { displayMeasurements, displayTitle } from './title'
-import { frameConservationText } from './framing'
+import {
+  FRAMING_TYPE_LABEL,
+  frameConservationText,
+  framingText,
+  hasNoFrame,
+} from './framing'
 import {
   ARTIST_LABEL,
   CONSERVATION_LABEL,
@@ -41,6 +46,8 @@ import {
 export interface RecordLine {
   label: string
   value: string
+  /** Free text under the value, in small type. It gives way when the sheet is full. */
+  note?: string
 }
 
 /** URL the QR encodes: the artwork's living record. New QR codes emit the
@@ -80,9 +87,28 @@ export function recordLines(artwork: Artwork, placePath = ''): RecordLine[] {
           ? `Sí, ${artwork.signature_description}`
           : TRI_STATE_LABEL[artwork.signed],
     },
-    { label: 'Conservación', value: CONSERVATION_LABEL[artwork.conservation_status] },
-    // Without either one's notes: they are free text, and the sheet has a fixed height.
-    { label: 'Enmarcado', value: frameConservationText(artwork) },
+    {
+      label: 'Conservación',
+      value: CONSERVATION_LABEL[artwork.conservation_status],
+      note: artwork.conservation_notes.trim(),
+    },
+    {
+      label: 'Enmarcado',
+      value: frameConservationText(artwork),
+      note: artwork.frame_conservation_notes.trim(),
+    },
+    // RF-222. With no frame the row above has already said it.
+    ...(hasNoFrame(artwork)
+      ? []
+      : [
+          {
+            label: 'Enmarcación',
+            value:
+              artwork.framing_type === 'UNREVIEWED'
+                ? framingText(artwork)
+                : `${framingText(artwork)} · ${FRAMING_TYPE_LABEL[artwork.framing_type].toLowerCase()}`,
+          },
+        ]),
     { label: 'Existencia', value: EXISTENCE_LABEL[artwork.existence_status] },
     { label: 'Ubicación', value: datum(placePath) },
   ]
@@ -326,6 +352,27 @@ const QR_BLOCK = QR_SIDE + QR_CAPTION_PAD + QR_CAPTION_LINES * QR_CAPTION_LEAD
 const LINE = 13
 const ROW_GAP = 4
 
+/** The notes of conservation: smaller than the data they hang from. */
+const NOTE_SIZE = 8
+const NOTE_LEAD = 10
+/** What closes a note that did not fit: the QR of this same sheet opens it whole. */
+export const NOTE_CUT = '… (sigue en la ficha)'
+
+/**
+ * How many lines of each note get printed when there is room for `room` in all.
+ *
+ * What one does not need goes to the other, and with both long they share it evenly:
+ * neither the artwork nor its frame is the one that matters more.
+ */
+export function shareLines(wanted: readonly [number, number], room: number): [number, number] {
+  const total = Math.max(0, room)
+  const [a, b] = wanted
+  if (a + b <= total) return [a, b]
+  const half = Math.ceil(total / 2)
+  const first = Math.min(a, Math.max(half, total - b))
+  return [first, Math.min(b, total - first)]
+}
+
 /** The photograph's credit: smaller than the date it hangs from, and at most three lines. */
 const CREDIT_SIZE = 7
 const CREDIT_LEAD = 9
@@ -393,12 +440,49 @@ export async function generateRecordPdf(
   // and the photo box takes what is left over at the foot of the page.
   const valueX = margin + 92
   const valueWidth = width - margin - valueX
-  const rows = recordLines(artwork, placePath).map(({ label, value }) => ({
+  const rows = recordLines(artwork, placePath).map(({ label, value, note }) => ({
     label,
     lines: wrapLines(printableText(value), normal, 10, valueWidth),
+    notes: note ? wrapLines(printableText(note), normal, NOTE_SIZE, valueWidth) : [],
   }))
-  const dataHeight =
-    rows.reduce((total, row) => total + row.lines.length, 0) * LINE + rows.length * ROW_GAP
+  const valuesHeight = rows.reduce((total, row) => total + row.lines.length, 0) * LINE
+
+  // Header text keeps clear of the QR column, whose width is always the same.
+  const headerWidth = width - margin - QR_SIDE - COLUMN_GAP - margin
+  // Wrapped, not truncated: a date can be a whole sentence («entre c. 1978 y
+  // 1983, según la correspondencia») and unwrapped it would run over the photo.
+  const subtitleLines = wrapLines(
+    printableText(`${ARTIST_LABEL[artwork.artist]} · ${displayDate(artwork.execution_date)}`),
+    normal, 10, headerWidth,
+  )
+  const titleLines = wrapLines(
+    printableText(displayTitle(artwork.title)), italic, 13, headerWidth,
+  )
+
+  // The notes are free text and the only thing here without a limit, so they take what is
+  // left with the photograph at its smallest and the rows together. This is what keeps
+  // them off the photograph: past the minimum box there is nothing else to give way.
+  const headerHeight = Math.max(QR_BLOCK, 32 + subtitleLines.length * 13 + titleLines.length * 16)
+  const notesRoom =
+    height - margin - 12 - headerHeight - 20 - valuesHeight - footerTopAt(margin, MIN_PHOTO_BOX)
+  const noted = rows.filter((row) => row.notes.length > 0)
+  const shares = shareLines(
+    [noted[0]?.notes.length ?? 0, noted[1]?.notes.length ?? 0],
+    Math.floor(notesRoom / NOTE_LEAD),
+  )
+  noted.forEach((row, index) => {
+    const share = shares[index] ?? 0
+    if (row.notes.length <= share) return
+    row.notes = row.notes.slice(0, share)
+    let last = row.notes.pop()
+    if (last === undefined) return
+    while (last.includes(' ') && normal.widthOfTextAtSize(last + NOTE_CUT, NOTE_SIZE) > valueWidth)
+      last = last.slice(0, last.lastIndexOf(' '))
+    row.notes.push(last + NOTE_CUT)
+  })
+  const textHeight =
+    valuesHeight + rows.reduce((total, row) => total + row.notes.length, 0) * NOTE_LEAD
+  const dataHeight = textHeight + rows.length * ROW_GAP
   const photoBox = photoBoxSide(dataHeight, height, margin)
   const footerTop = footerTopAt(margin, photoBox)
 
@@ -446,25 +530,17 @@ export async function generateRecordPdf(
     captionY -= QR_CAPTION_LEAD
   }
 
-  // Header text keeps clear of the QR column, whose width is always the same.
-  const headerWidth = qrX - COLUMN_GAP - margin
-
   y -= 12
   page.drawText(printableText(artwork.catalog_id), {
     x: margin, y, size: 24, font: bold, color: INK,
   })
   y -= 15
-  const subtitle = `${ARTIST_LABEL[artwork.artist]} · ${displayDate(artwork.execution_date)}`
-  // Wrapped, not truncated: a date can be a whole sentence («entre c. 1978 y
-  // 1983, según la correspondencia») and unwrapped it would run over the photo.
-  for (const line of wrapLines(printableText(subtitle), normal, 10, headerWidth)) {
+  for (const line of subtitleLines) {
     page.drawText(line, { x: margin, y, size: 10, font: normal, color: INK })
     y -= 13
   }
   y -= 5
-  for (const line of wrapLines(
-    printableText(displayTitle(artwork.title)), italic, 13, headerWidth,
-  )) {
+  for (const line of titleLines) {
     page.drawText(line, { x: margin, y, size: 13, font: italic, color: INK })
     y -= 16
   }
@@ -482,13 +558,17 @@ export async function generateRecordPdf(
   // smallest photo box makes room: the air between rows gives way. Never the QR
   // (RF-1003), and never a second page for a sheet meant to be attached to the
   // artwork.
-  const textHeight = rows.reduce((total, row) => total + row.lines.length, 0) * LINE
   const rowGap = Math.max(0, Math.min(ROW_GAP, (y - footerTop - textHeight) / rows.length))
-  for (const { label, lines } of rows) {
+  for (const { label, lines, notes } of rows) {
     page.drawText(label, { x: margin, y, size: 8, font: normal, color: GRAY })
     for (const line of lines) {
       page.drawText(line, { x: valueX, y, size: 10, font: normal, color: INK })
       y -= LINE
+    }
+    for (const line of notes) {
+      // Raised a point: the gap a line of data leaves is for type of ten, not of eight.
+      page.drawText(line, { x: valueX, y: y + 1, size: NOTE_SIZE, font: normal, color: GRAY })
+      y -= NOTE_LEAD
     }
     y -= rowGap
   }
