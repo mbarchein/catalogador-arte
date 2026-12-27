@@ -9,7 +9,10 @@ proyecto = "catalogador-arte"
 
 # --- Supabase ---------------------------------------------------------------
 # Token personal: https://supabase.com/dashboard/account/tokens
+# Lo usa Terraform y no sale de aquí.
 supabase_access_token = ""
+# Token aparte para GitHub Actions, limitado al proyecto (permisos en README.md).
+supabase_deploy_token = ""
 
 # Identificador de la organización, visible en la URL del panel
 supabase_organization_id = ""

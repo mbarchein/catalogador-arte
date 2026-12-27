@@ -92,13 +92,32 @@ secretos (organización de Supabase y cuenta de Cloudflare).
 
 | Credencial | Dónde se obtiene | Alcance mínimo |
 |---|---|---|
-| Token de Supabase | supabase.com → Account → Access Tokens | La organización del proyecto |
+| Token de Supabase (Terraform) | supabase.com → Account → Access Tokens | La organización del proyecto |
+| Token de Supabase (despliegue) | Igual, en un token aparte | Solo el proyecto, con los permisos de la tabla siguiente |
 | Token de Vercel | vercel.com → Account → Tokens | Completo (crea el proyecto) |
 | Token de GitHub | Settings → Developer settings → Tokens (classic) | `repo`, `admin:repo_hook` |
 | Token de Cloudflare (DNS) | My Profile → API Tokens | `Zone:DNS:Edit` sobre `ruizcampins.com` |
 | Token de Cloudflare (estado) | Igual; puede ser el mismo token con ambos permisos | `Workers R2 Storage:Edit` |
 | Par de claves R2 | Panel → R2 → Manage API tokens | Lectura/escritura del bucket del estado |
 | Clave maestra de B2 | B2 → Application Keys | Solo la usa Terraform; crea el bucket y una clave acotada |
+
+### Permisos del token de despliegue de Supabase
+
+Es el que queda guardado en GitHub como `SUPABASE_ACCESS_TOKEN`. Se crea con permisos limitados y
+restringido al proyecto:
+
+| Permiso | Acceso | Para qué |
+|---|---|---|
+| Project settings, API keys, API key secrets | Lectura | `supabase link` |
+| Database config, Connection pooling | Lectura | Conexión para migrar |
+| Edge Functions | Lectura y escritura | `supabase functions deploy` |
+| Edge function secrets | Lectura y escritura | `supabase secrets set` |
+
+Las migraciones no requieren permiso de escritura sobre la base: `supabase db push` usa la contraseña.
+
+**Al renovar un token caducado** (Supabase o Vercel) se actualiza en los dos sitios: en
+`terraform.tfvars` y en GitHub, con `terraform apply` o con `gh secret set`. Si solo se cambia en
+GitHub, el siguiente `apply` restaura el antiguo y el despliegue deja de funcionar.
 
 ## Variables: referencia completa
 
@@ -107,7 +126,8 @@ secretos (organización de Supabase y cuenta de Cloudflare).
 | Variable | Obligatoria | Valor por defecto | Qué es / de dónde sale |
 |---|---|---|---|
 | `proyecto` | no | `catalogador-arte` | Prefijo de nombres de recursos |
-| `supabase_access_token` | **sí** | — | Token personal de Supabase |
+| `supabase_access_token` | **sí** | — | Token personal de Supabase, para Terraform |
+| `supabase_deploy_token` | **sí** | — | Token de Supabase para GitHub Actions, con permisos limitados |
 | `supabase_organization_id` | **sí** | — | En la URL del panel de la organización |
 | `supabase_region` | no | `eu-west-3` (París) | Datos en la UE |
 | `supabase_db_password` | no | `null` → **se genera** | Solo fijarla al importar un proyecto existente. Recuperable: `terraform output -raw db_password` |
@@ -153,6 +173,7 @@ export AWS_SECRET_ACCESS_KEY='...'
 # Alternativa a terraform.tfvars — cualquier variable puede venir del entorno
 # con el prefijo TF_VAR_. Útil en el bootstrap y si no quieres tokens en disco:
 export TF_VAR_supabase_access_token='...'
+export TF_VAR_supabase_deploy_token='...'
 export TF_VAR_cloudflare_api_token='...'
 ```
 

@@ -12,9 +12,22 @@ variable "proyecto" {
 # --- Supabase ---------------------------------------------------------------
 
 variable "supabase_access_token" {
-  description = "Token de acceso personal de Supabase (https://supabase.com/dashboard/account/tokens)"
+  description = "Token de Supabase con el que trabaja Terraform; no sale de aquí (https://supabase.com/dashboard/account/tokens)"
   type        = string
   sensitive   = true
+}
+
+# Apart from the one above, and with no default: this one travels to GitHub, so it is limited
+# to what the deployment does. Falling back to Terraform's would publish the broad one unnoticed.
+variable "supabase_deploy_token" {
+  description = "Token de Supabase para GitHub Actions, limitado al proyecto y a lo que hace el despliegue (permisos en README.md)"
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = trimspace(var.supabase_deploy_token) != ""
+    error_message = "Falta el token de despliegue: vacío, dejaría GitHub Actions sin acceso a Supabase."
+  }
 }
 
 variable "supabase_organization_id" {

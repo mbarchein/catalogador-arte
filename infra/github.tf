@@ -66,7 +66,7 @@ resource "github_branch_protection" "main" {
 resource "github_actions_secret" "supabase_access_token" {
   repository  = local.repo
   secret_name = "SUPABASE_ACCESS_TOKEN"
-  value       = var.supabase_access_token
+  value       = var.supabase_deploy_token
 }
 
 resource "github_actions_secret" "supabase_db_password" {
