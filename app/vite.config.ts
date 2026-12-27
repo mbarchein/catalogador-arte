@@ -145,5 +145,8 @@ export default defineConfig({
     // todos alargaría la batería que se ejecuta a cada cambio, que es justo la que
     // tiene que doler poco para que se siga ejecutando.
     setupFiles: ['./src/test/setup.ts'],
+    // Los barridos de `imageColor` tardan más de 4 s ellos solos en un equipo que ahorra
+    // energía, y con los 5 s de fábrica fallaban por el reloj y no por el código.
+    testTimeout: 30_000,
   },
 })

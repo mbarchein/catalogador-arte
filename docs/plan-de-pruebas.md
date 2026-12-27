@@ -2,27 +2,24 @@
 
 Correspondencia entre los requisitos de [`requisitos.md`](requisitos.md) y los tests que los verifican.
 
-**Estado medido el 4 de agosto de 2026: todo en verde, con un aviso sobre cómo se ejecuta que está justo debajo de la tabla y conviene leer.**
+**Estado medido el 4 de agosto de 2026: todo en verde.**
 
 | Qué | Cuánto | Cómo se midió |
 |---|---|---|
 | Tests SQL | **33 ficheros**, 0 rojos | Uno a uno, porque `make db-test` aborta en el primero que falle y esconde el resto |
-| Tests del frontend | **2226 casos en 83 ficheros** | `vitest run` con el repositorio entero delante. Dentro del contenedor son 2218 en 82: ver el aviso de abajo |
+| Tests del frontend | **2226 casos en 83 ficheros** | `vitest run` con el repositorio entero delante |
 | Herramienta local en Python | **28 casos** | `python3 scripts/copias-corregidas/test_corrected_copies.py`, que es el segundo paso de `make casos-color` |
-| Comprobación de tipos | limpia | `tsc -b --noEmit` con el repositorio entero delante. Ver el aviso |
+| Comprobación de tipos | limpia | `tsc -b --noEmit` con el repositorio entero delante |
 
 Cada número lleva su fecha a propósito: un recuento de tests envejece en cuanto se escribe, y un número
 sin fecha en el documento que sirve para saber qué está verificado es el error que este documento existe
 para evitar. Lo que vale siempre es la salida de `make verificar`.
 
-**Aviso sobre `make test` y `make typecheck`, medido el 4 de agosto de 2026.** Los dos se ejecutan
-dentro del contenedor de la aplicación, y ese contenedor **solo tiene montado `app/`**. Por eso
-`app/src/lib/signFilePaths.test.ts` —el único test que cubre el perímetro de firma de la función Edge,
-que vive en `supabase/functions/sign-file/`— no se puede ni cargar desde ahí: `make test` da «Cannot
-find module» y deja el fichero fuera, y `make typecheck` **falla** con `TS2307`. Fuera del contenedor
-los dos pasan, y en integración continua también, porque el paso se ejecuta en `app/` con el
-repositorio completo descargado. No es un test roto: es un test que la orden que este documento nombra
-no ejecuta, y por eso queda escrito aquí en vez de descubrirse cuando haga falta.
+**Todo se ejecuta dentro de Docker, desde el 27 de diciembre de 2026.** En el anfitrión solo hacen falta
+`docker`, `git` y `make`. `make test`, `make typecheck` y `make build` usan el servicio `checks`, que
+monta el repositorio entero: antes corrían en el contenedor de la aplicación, que solo ve `app/`, y
+`app/src/lib/signFilePaths.test.ts` se quedaba fuera. `make pipeline-test` y la parte de Python de
+`make casos-color` usan el servicio `tools`; `make infra-check`, la imagen de Terraform.
 
 El resto del documento define lo que falta, para que ningún requisito se dé por implementado sin
 verificación. La columna «Estado» se actualiza a medida que los tests existen.

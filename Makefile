@@ -98,12 +98,17 @@ db-test: ## Tests de SQL: políticas RLS y reglas del esquema
 	done
 	@echo "Tests de SQL OK"
 
-test: ## Tests del frontend
-	docker compose exec app npm test
+# Every check runs in a container: the host only needs docker, git and make. The
+# one-off services («checks» and «tools») mount the whole repository, not just
+# app/, and do not need the stack up. See docker-compose.yml.
+CHECKS := docker compose run --rm checks
+TOOLS  := docker compose run --rm --build tools
 
-# It does not need the stack up: it only reads the pipeline's files.
+test: ## Tests del frontend
+	$(CHECKS) npm test
+
 pipeline-test: ## Tests de los invariantes del pipeline de despliegue
-	./.github/pipeline.test.sh
+	$(TOOLS) ./.github/pipeline.test.sh
 
 # It ties the two implementations of the colour chain: the browser's and that of the
 # local tool that generates the pending corrected copies (RF-421). It regenerates
@@ -115,15 +120,15 @@ pipeline-test: ## Tests de los invariantes del pipeline de despliegue
 # changes, the application's colour has changed. Python's tests need no
 # network and no database.
 casos-color: ## Regenera los casos de color y verifica la herramienta por lotes
-	docker compose exec -T -e UPDATE_COLOR_CASES=1 app \
+	docker compose run --rm -e UPDATE_COLOR_CASES=1 checks \
 	  npx vitest run src/lib/imageColor.fixture.test.ts
-	python3 scripts/copias-corregidas/test_corrected_copies.py
+	$(TOOLS) python3 scripts/copias-corregidas/test_corrected_copies.py
 
 typecheck: ## Comprobación de tipos del frontend
-	docker compose exec app npm run typecheck
+	$(CHECKS) npm run typecheck
 
 build: ## Compilación de producción del frontend
-	docker compose exec app npm run build
+	$(CHECKS) npm run build
 
 preview: ## Sirve la compilación de producción en :8080 (para probar la PWA)
 	docker compose --profile preview up --build -d app-preview

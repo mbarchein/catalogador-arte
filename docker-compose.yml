@@ -293,8 +293,48 @@ services:
     ports:
       - "8080:80"
 
+  # ── One-off checks: `docker compose run --rm …`, never part of `make up` ──
+  #
+  # They mount the WHOLE repository and not just app/, because the frontend's battery
+  # also covers code that lives outside it (signFilePaths.test.ts imports from
+  # supabase/functions/, «Novedades» reads CHANGELOG.md). And they use the default
+  # bridge: they talk to no other service, so they need neither the stack nor its network.
+  checks:
+    profiles: ["checks"]
+    image: node:22
+    working_dir: /repo/app
+    network_mode: bridge
+    # `npm ci` on every run: what is checked is the lockfile, not a stale volume.
+    entrypoint:
+      - sh
+      - -c
+      - npm ci --prefer-offline --no-audit --no-fund --loglevel=error && exec "$$@"
+      - checks
+    volumes:
+      - .:/repo
+      - checks_node_modules:/repo/app/node_modules
+    environment:
+      VITE_SUPABASE_URL: http://localhost:${PUERTO_API:-8321}
+      VITE_SUPABASE_ANON_KEY: *anon-key
+
+  # Python with PyYAML, for the pipeline's tests and the colour tool's.
+  tools:
+    profiles: ["checks"]
+    build:
+      context: ./docker
+      dockerfile_inline: |
+        FROM python:3.13-alpine
+        RUN apk add --no-cache bash && pip install --no-cache-dir --root-user-action=ignore pyyaml
+    working_dir: /repo
+    network_mode: bridge
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - .:/repo:ro
+
 volumes:
   db_data:
   app_node_modules:
+  checks_node_modules:
   storage_data:
   minio_data:

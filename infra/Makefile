@@ -7,11 +7,17 @@ help: ## Lista de comandos
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
 	  | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
-check: ## Formato y validez de los dos módulos (sin credenciales)
-	terraform fmt -check -recursive -diff
-	terraform init -backend=false -input=false > /dev/null
-	terraform validate
-	cd bootstrap && terraform init -backend=false -input=false > /dev/null && terraform validate
+# In a container, like every other check: the host needs no Terraform. The same minor
+# version as CI and as required_version.
+check: ## Formato y validez de los dos módulos (en docker, sin credenciales)
+	docker run --rm --user "$$(id -u):$$(id -g)" -e HOME=/tmp \
+	  -v "$(CURDIR):/infra" -w /infra --entrypoint sh hashicorp/terraform:1.15 -ec '\
+	    terraform fmt -check -recursive -diff; \
+	    terraform init -backend=false -input=false > /dev/null; \
+	    terraform validate; \
+	    cd bootstrap; \
+	    terraform init -backend=false -input=false > /dev/null; \
+	    terraform validate'
 
 fmt: ## Formatear todo
 	terraform fmt -recursive

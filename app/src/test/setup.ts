@@ -1,5 +1,5 @@
 import { afterEach } from 'vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 
 /**
  * What the screen tests need, and only they.
@@ -17,3 +17,7 @@ import { cleanup } from '@testing-library/react'
 afterEach(() => {
   cleanup()
 })
+
+// The default second for `findBy…` is not enough on a loaded machine, and what goes red then
+// is the clock. It only lengthens the wait for something that does not arrive.
+configure({ asyncUtilTimeout: 5_000 })
