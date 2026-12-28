@@ -96,6 +96,10 @@ describe('printableText', () => {
   it('replaces with "?" what Helvetica cannot print', () => {
     expect(printableText('flecha → y emoji 🎨')).toBe('flecha ? y emoji ??')
   })
+
+  it('un salto de línea o un tabulador son un espacio, no un «?»', () => {
+    expect(printableText('uno\ndos\r\ntres\tcuatro')).toBe('uno dos tres cuatro')
+  })
 })
 
 describe('recordLines', () => {
@@ -470,6 +474,19 @@ describe('the arrangement of the sheet', () => {
     expect(prints('Craquelado en el ángulo superior.')).toBe(true)
     expect(prints('Cristal roto.')).toBe(true)
     expect(await textPlacement(bytes, NOTE_CUT)).toBeNull()
+  })
+
+  it('respeta los saltos de línea de las observaciones, sin imprimir «?» (RF-219)', async () => {
+    const { bytes, prints } = await pdfOf(withPhoto, {
+      conservation_notes: 'Craquelado arriba.\n\nBarniz amarillento.\r\nFalta una esquina.',
+    })
+    expect(prints('Craquelado arriba.?')).toBe(false)
+    const first = await textPlacement(bytes, 'Craquelado arriba.')
+    const second = await textPlacement(bytes, 'Barniz amarillento.')
+    const third = await textPlacement(bytes, 'Falta una esquina.')
+    expect(second!.x).toBe(first!.x)
+    expect(second!.y).toBeLessThan(first!.y)
+    expect(third!.y).toBeLessThan(second!.y)
   })
 
   // Free text and a sheet of fixed height: what does not fit is said, never printed over

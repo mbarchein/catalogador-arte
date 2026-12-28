@@ -6,6 +6,12 @@
 
 - Se quita «Abre esta ficha en la aplicación, al día.». El código sigue abriendo la ficha.
 
+### Correcciones
+
+**Los saltos de línea de las observaciones, bien en el PDF**
+
+- Al imprimir la ficha salían como «?». Ahora cada línea empieza en la suya.
+
 ## 27 de diciembre de 2026
 
 ### Interfaz

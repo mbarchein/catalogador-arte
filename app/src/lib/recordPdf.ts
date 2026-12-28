@@ -118,9 +118,13 @@ export function recordLines(artwork: Artwork, placePath = ''): RecordLine[] {
  * The PDF's Helvetica only knows WinAnsi (Latin-1 and little more). A
  * character outside that repertoire would break the whole generation, so it is
  * replaced by "?": a visible question mark beats a record that does not print.
+ *
+ * Line breaks and tabs are blanks, not strange characters: they become a space.
  */
 export function printableText(text: string): string {
-  return text.replace(/[^\u0020-\u007e\u00a0-\u00ff\u2018\u2019\u201c\u201d\u2013\u2014\u2026\u2022\u20ac]/g, '?')
+  return text
+    .replace(/[^\S\u00a0]+/g, ' ')
+    .replace(/[^\u0020-\u007e\u00a0-\u00ff\u2018\u2019\u201c\u201d\u2013\u2014\u2026\u2022\u20ac]/g, '?')
 }
 
 /** Splits a text into lines that fit within `maxWidth` points. */
@@ -418,7 +422,11 @@ export async function generateRecordPdf(
   const rows = recordLines(artwork, placePath).map(({ label, value, note }) => ({
     label,
     lines: wrapLines(printableText(value), normal, 10, valueWidth),
-    notes: note ? wrapLines(printableText(note), normal, NOTE_SIZE, valueWidth) : [],
+    // Each line the user wrote starts its own; the blank ones only take room.
+    notes: (note ?? '')
+      .split(/[\r\n]+/)
+      .filter((line) => line.trim())
+      .flatMap((line) => wrapLines(printableText(line), normal, NOTE_SIZE, valueWidth)),
   }))
   const valuesHeight = rows.reduce((total, row) => total + row.lines.length, 0) * LINE
 
