@@ -59,6 +59,7 @@ const ARTWORK: Artwork = {
   framing_type: 'UNREVIEWED',
   wall_label: false,
   wall_label_notes: '',
+  artist_valuations: [],
   physical_place_id: 'p1',
   existence_status: 'PRESERVED',
   photographed: false,

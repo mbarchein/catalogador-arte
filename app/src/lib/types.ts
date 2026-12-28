@@ -49,6 +49,17 @@ export type FramingElementValue =
   | 'SCREW_EYE'
   | 'OTHER'
 
+/** ISO 4217 codes: ESP is the peseta. */
+export type ValuationCurrency = 'ESP' | 'EUR'
+
+/** What the artist valued the artwork at (RF-224). It is not a price of sale (ADR-011). */
+export interface ArtistValuation {
+  amount: number
+  currency: ValuationCurrency
+  /** Null when it is not known. */
+  year: number | null
+}
+
 export type FramingTypeValue = 'PROFESSIONAL' | 'NON_PROFESSIONAL' | 'UNREVIEWED'
 
 export type ExistenceStatusValue =
@@ -780,6 +791,7 @@ export interface Artwork {
   wall_label: boolean
   /** Empty unless `wall_label` is ticked. */
   wall_label_notes: string
+  artist_valuations: ArtistValuation[]
   /**
    * Where the artwork is: a node of `physical_places` (ADR-006). Null is
    * legitimate — cataloging with the piece in front of you cannot demand

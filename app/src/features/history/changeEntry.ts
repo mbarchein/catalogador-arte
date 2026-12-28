@@ -17,6 +17,7 @@
  * and that is why it is separate from the screen and tested.
  */
 
+import { valuationsLogText } from '../../lib/artistValuations'
 import { framingLogText } from '../../lib/framing'
 
 /** The two things that are audited. */
@@ -91,6 +92,7 @@ const FIELD_LABEL: Readonly<Record<string, string>> = {
   framing_type: 'el tipo de enmarcación',
   wall_label: 'si tiene cartela',
   wall_label_notes: 'las observaciones de la cartela',
+  artist_valuations: 'la valoración económica del artista',
   existence_status: 'si la obra existe',
   physical_place_id: 'la ubicación',
   physical_location: 'la ubicación',
@@ -335,8 +337,9 @@ export function changeDetail(
     if (value === null) return 'sin dato'
     const text = value.trim()
     if (text === '') return 'sin dato'
-    const framing = framingLogText(row.column_name, text)
-    if (framing !== null) return framing
+    const readable =
+      framingLogText(row.column_name, text) ?? valuationsLogText(row.column_name, text)
+    if (readable !== null) return readable
     return text.length > limit ? `${text.slice(0, limit)}…` : text
   }
   return { before: show(row.old_value), after: show(row.new_value) }

@@ -36,7 +36,7 @@ const KEY = 'catalogador.artworks-mirror'
  * And to 4 when the framing got its own condition and its elements (RF-219, RF-222): a row without those columns
  * would reach the record as `undefined`, where the type promises a string.
  *
- * And to 5 for the same reason, with the label (RF-223).
+ * And to 5 for the same reason, with the label and the artist's valuations (RF-223, RF-224).
  */
 const VERSION = 5
 

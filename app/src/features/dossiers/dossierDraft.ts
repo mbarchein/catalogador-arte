@@ -10,6 +10,8 @@
  * of the check.
  */
 
+import { amountInputValue, parseAmount } from '../../lib/amount'
+
 /** What the «Nuevo dossier» form holds. Everything else is edited afterwards. */
 export interface DossierDraft {
   title: string
@@ -92,16 +94,12 @@ export function planPrice(typed: string): PricePlan {
   const clean = typed.trim().replace(/[€\s ]/g, '')
   if (clean === '') return { price: null }
 
-  if (!/^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+(,\d{1,2})?$/.test(clean)) {
+  const value = parseAmount(clean)
+  if (value === null) {
     return {
       message:
         'Escribe el precio como una cantidad en euros: 4.500 o 4500,50. Déjalo vacío si no lleva precio.',
     }
-  }
-
-  const value = Number(clean.replace(/\./g, '').replace(',', '.'))
-  if (!Number.isFinite(value)) {
-    return { message: 'Ese precio no se entiende. Escríbelo como 4.500 o 4500,50.' }
   }
   if (value <= 0) {
     // The database says the same with `dossier_items_price_positive`, and it says
@@ -124,8 +122,5 @@ export function planPrice(typed: string): PricePlan {
  */
 export function priceInputValue(price: number | null): string {
   if (price === null) return ''
-  return price.toLocaleString('es-ES', {
-    minimumFractionDigits: Number.isInteger(price) ? 0 : 2,
-    maximumFractionDigits: 2,
-  })
+  return amountInputValue(price)
 }

@@ -263,6 +263,11 @@ interlocutores, y la primera vez que se ofrezca distinto a dos galerías habría
 miente. Además convierte el catálogo en un documento con valoraciones, con lo que eso implica para quien
 lo consulte.
 
+*Matizado el 28 de diciembre de 2026 (RF-224):* la ficha recoge las **valoraciones que hizo el artista**,
+cada una con su importe, su moneda y su año. No son el precio descartado aquí: el catálogo no afirma
+cuánto vale la obra, sino lo que el artista dijo y cuándo. No se imprimen en el dossier ni en la ficha en
+PDF, y las ve toda cuenta que pueda leer la obra, incluida la de consulta.
+
 **Un enlace para que la galería lo vea en la web.** Es un acceso anónimo a fichas del catálogo, y RF-101
 no lo permite. Tiene además el problema de todo enlace que se manda: cambiar el dossier cambia lo que ve
 quien ya lo recibió, y ya no hay forma de saber qué vio. El PDF fechado no tiene ese problema.

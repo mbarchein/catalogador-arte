@@ -14,9 +14,16 @@ import { NoteRow } from '../documentary/NoteText'
 import { ConservationFields, conservationColumns } from './ConservationFields'
 import { FramingFields } from './FramingFields'
 import { WallLabelFields, wallLabelColumns } from './WallLabelFields'
+import { ArtistValuationFields } from './ArtistValuationFields'
 import { WhenNearby } from '../../components/WhenNearby'
 import { supabase } from '../../lib/supabase'
 import { displayDate } from '../../lib/dates'
+import {
+  planValuations,
+  valuationDrafts,
+  valuationText,
+  valuationsChanged,
+} from '../../lib/artistValuations'
 import {
   FRAMING_TYPE_LABEL,
   frameConservationText,
@@ -468,6 +475,24 @@ export function ArtworkPage() {
               <NoteRow label="Observaciones" value={artwork.wall_label_notes} />
             )}
           </dl>
+        </section>
+
+        {/* RF-224 */}
+        <section className="card mb-3">
+          <h2 className="mb-2 font-medium">Valoración económica del artista</h2>
+          {artwork.artist_valuations.length === 0 ? (
+            <p className="text-sm text-stone-500">Sin valoraciones registradas</p>
+          ) : (
+            <dl className="divide-y divide-stone-100">
+              {artwork.artist_valuations.map((valuation, index) => (
+                <DataRow
+                  key={index}
+                  label={valuation.year === null ? 'Sin año' : String(valuation.year)}
+                  value={valuationText(valuation)}
+                />
+              ))}
+            </dl>
+          )}
         </section>
 
         <section className="card mb-3">
@@ -1154,11 +1179,15 @@ function EditForm({
     depth: toMeasureText(artwork.depth_cm),
   }
   const [measures, setMeasures] = useState(storedMeasures)
+  // Typed as text for the same reason, and planned on save (RF-224).
+  const storedValuations = valuationDrafts(artwork.artist_valuations)
+  const [valuations, setValuations] = useState(storedValuations)
 
   // Counted by the name the user knows the field by: a date is one change and not three.
   const changes =
     new Set(changedKeys(data, artwork).map((column) => fieldLabel(column))).size +
-    changedKeys(measures, storedMeasures).length
+    changedKeys(measures, storedMeasures).length +
+    (valuationsChanged(valuations, storedValuations) ? 1 : 0)
   const { setChanges } = exit
   useEffect(() => setChanges(changes), [changes, setChanges])
 
@@ -1166,6 +1195,11 @@ function EditForm({
     e.preventDefault()
     // Enter in a field also submits, with the button switched off or not.
     if (saving || changes === 0) return
+    const plan = planValuations(valuations)
+    if ('message' in plan) {
+      setError(plan.message)
+      return
+    }
     setSaving(true)
     setError(null)
 
@@ -1197,6 +1231,7 @@ function EditForm({
         ...conservationColumns(data),
         ...framingColumns(data),
         ...wallLabelColumns(data),
+        artist_valuations: plan.valuations,
         existence_status: data.existence_status,
         physical_place_id: data.physical_place_id,
         measurements_verified: data.measurements_verified,
@@ -1395,6 +1430,8 @@ function EditForm({
       </FieldGroup>
 
       <WallLabelFields data={data} onChange={(patch) => setData((d) => ({ ...d, ...patch }))} />
+
+      <ArtistValuationFields drafts={valuations} onChange={setValuations} />
 
       <FieldGroup title="Conservación y localización">
         <ConservationFields

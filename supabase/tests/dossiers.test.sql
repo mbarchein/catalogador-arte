@@ -43,6 +43,9 @@ insert into public.dossiers (id, title, purpose, recipient_party_id) values
 -- ADR-011's decision, asserted against the catalogue and not against a comment.
 -- A price in `artworks` would be the catalogue affirming what an artwork is
 -- worth, with one figure for every interlocutor.
+--
+-- `artist_valuations` (RF-224) is the one exception, and it is no price: it is what the
+-- ARTIST said and when, a dated fact that no dossier prints.
 do $$
 declare v_columns text[];
 begin
@@ -51,7 +54,8 @@ begin
     from information_schema.columns
    where table_schema = 'public' and table_name = 'artworks'
      and (column_name like '%price%' or column_name like '%precio%'
-          or column_name like '%valuation%' or column_name like '%currency%');
+          or column_name like '%valuation%' or column_name like '%currency%')
+     and column_name <> 'artist_valuations';
 
   if array_length(v_columns, 1) > 0 then
     raise exception

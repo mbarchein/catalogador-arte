@@ -17,6 +17,12 @@
   escribir observaciones.
 - Al clasificar una foto hay un tipo más: **«Cartela»**.
 
+**En cuánto valoró el artista la obra**
+
+- Otro grupo nuevo, **«Valoración económica del artista»**: importe, pesetas o euros, y año. Se añaden
+  todas las que se conozcan.
+- La ven también las cuentas de consulta. No sale en los PDF.
+
 **Más detalle en la enmarcación**
 
 - Los valores son ahora: sin marco, marco madera, marco aluminio, frontal metacrilato, frontal vidrio,
