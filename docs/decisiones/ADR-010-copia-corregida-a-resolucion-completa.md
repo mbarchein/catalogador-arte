@@ -165,3 +165,7 @@ este documento existe porque el máster no se reescribe.
 - **Queda abierto cómo se ofrecen las dos descargas en la ficha** cuando existen las dos. Nombrarlas
   bien importa —quien pide el original y quien pide la imagen buena piden cosas distintas— y no es parte
   de esta decisión.
+- **Con un original RAW, la resolución completa es la del JPEG que lleva dentro** (RF-422, 28 de
+  diciembre de 2026). En la mayoría de las cámaras es la del sensor; en las que incrustan una vista
+  previa menor, la copia corregida tiene ese tamaño, y se avisa al elegir el fichero. Revelar el RAW
+  exigiría un decodificador propio en el navegador, y se ha descartado.

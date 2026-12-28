@@ -63,6 +63,7 @@ from generate_copies import (  # noqa: E402  — after sys.path, on purpose
     read_config,
     load_env,
 )
+from raw import is_raw_name  # noqa: E402
 
 # How much of the master is asked for. A JPEG's SOF marker and its EXIF live at the
 # start; 128 KB leaves room for a fat APP1 with a thumbnail inside, which is what a
@@ -171,6 +172,10 @@ def measure(api: Api, row: dict, dump: pathlib.Path | None, write: bool) -> Meas
     master_path = row.get("master_path")
     if not master_path:
         return Measured(image_id, "skipped", "sin máster: no hay original que medir")
+    if is_raw_name(str(master_path)):
+        # A RAW is measured on upload. One without a size has no photograph inside
+        # (RF-422), and Pillow would answer with the size of a thumbnail.
+        return Measured(image_id, "skipped", "RAW sin vista previa: no hay tamaño que medir")
     try:
         header = read_header(api, str(master_path), dump)
         size = upright_size(header)

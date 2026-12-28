@@ -79,6 +79,7 @@ from color_chain import (  # noqa: E402  — after sys.path, on purpose
     round_half_up,
     srgb_to_linear_table,
 )
+from raw import is_raw_name, photographs  # noqa: E402
 from paths import (  # noqa: E402
     CORRECTED_CONTENT_TYPE,
     MasterAtRisk,
@@ -778,6 +779,23 @@ def read_master(api: Api, row: dict, dump: pathlib.Path | None) -> bytes:
     return api.fetch(api.signed_download(master_path))
 
 
+def working_photograph(master_path: str | None, master: bytes) -> bytes | None:
+    """The bytes to open: the master, or the JPEG inside it when it is a RAW (RF-422).
+
+    The first one that really decodes, as in the browser, or None when there is none.
+    """
+    if not is_raw_name(master_path):
+        return master
+    for photograph in photographs(master):
+        try:
+            with Image.open(BytesIO(photograph)) as opened:
+                opened.load()
+            return photograph
+        except OSError:
+            continue
+    return None
+
+
 def newest_dump() -> pathlib.Path | None:
     """The most recent dump that brings masters, if there is one."""
     root = REPO / "volcados"
@@ -843,7 +861,13 @@ def process(
             file=sys.stderr,
         )
 
-    master = read_master(api, row, dump)
+    master = working_photograph(row.get("master_path"), read_master(api, row, dump))
+    if master is None:
+        return Outcome(
+            image_id,
+            "pending",
+            "el original es un RAW sin vista previa: no hay fotografía de la que partir.",
+        )
     with Image.open(BytesIO(master)) as opened:
         opened.load()
         # Geometry → full resolution → colour, the canonical order of the migration.

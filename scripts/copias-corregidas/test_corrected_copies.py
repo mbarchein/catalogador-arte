@@ -52,6 +52,7 @@ from paths import (  # noqa: E402
     check_not_master,
     corrected_path,
 )
+from raw import RAW_EXTENSIONS, is_raw_name, photographs  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 FIXTURE = REPO / "app" / "src" / "lib" / "__fixtures__" / "color-luts.json"
@@ -266,6 +267,78 @@ try:  # noqa: SIM105 — the whole point is to survive the absence
     PIXELS_AVAILABLE = True
 except ImportError:  # pragma: no cover — measured by whether the block below runs
     PIXELS_AVAILABLE = False
+
+
+def tiff_with_orientation(orientation: int) -> bytes:
+    return (
+        b"II*\0\x08\0\0\0\x01\0"
+        + b"\x12\x01\x03\0\x01\0\0\0"
+        + bytes([orientation, 0, 0, 0])
+        + b"\0\0\0\0"
+    )
+
+
+def bare_jpeg(width: int, height: int, sof: int = 0xC0) -> bytes:
+    """A JPEG with valid structure and no real pixels."""
+    frame = bytes([0xFF, sof, 0, 11, 8]) + height.to_bytes(2, "big") + width.to_bytes(2, "big")
+    return (
+        b"\xff\xd8" + frame + b"\x01\x01\x11\0"
+        + b"\xff\xda\0\x08\x01\x01\0\0\x3f\0" + b"\x01\xff\0\x02" + b"\xff\xd9"
+    )
+
+
+class TheRawMaster(unittest.TestCase):
+    """RF-421, RF-422: the copy starts from the photograph the browser framed."""
+
+    def test_the_largest_is_first_and_the_sensor_data_is_not_a_photograph(self) -> None:
+        data = b"\0" + bare_jpeg(160, 120) + bare_jpeg(8000, 6000, 0xC3) + bare_jpeg(6000, 4000)
+        found = photographs(data)
+        self.assertEqual(len(found), 2)
+        self.assertIn(bare_jpeg(6000, 4000)[2:], found[0])
+
+    def test_the_orientation_of_the_raw_travels_unless_already_applied(self) -> None:
+        def orientation(jpeg: bytes) -> int:
+            return jpeg[jpeg.index(b"\x01\x12\0\x03\0\0\0\x01") + 9]
+
+        lying = photographs(tiff_with_orientation(6) + bare_jpeg(6000, 4000))[0]
+        standing = photographs(tiff_with_orientation(6) + bare_jpeg(4000, 6000))[0]
+        self.assertEqual(orientation(lying), 6)
+        self.assertEqual(orientation(standing), 1)
+
+    def test_a_raw_with_nothing_inside_gives_no_photograph(self) -> None:
+        self.assertEqual(photographs(tiff_with_orientation(1)), [])
+        self.assertEqual(photographs(b""), [])
+
+    def test_the_browser_and_this_tool_know_the_same_extensions(self) -> None:
+        source = (REPO / "app" / "src" / "lib" / "raw.ts").read_text(encoding="utf-8")
+        block = source.split("RAW_EXTENSIONS = [", 1)[1].split("]", 1)[0]
+        theirs = {item.strip().strip("'") for item in block.split(",") if item.strip()}
+        self.assertEqual(theirs, set(RAW_EXTENSIONS))
+
+    def test_only_raw_paths_are_treated_as_raw(self) -> None:
+        self.assertTrue(is_raw_name("AR-0001/a_master.CR3"))
+        self.assertFalse(is_raw_name("AR-0001/a_master.jpg"))
+        self.assertFalse(is_raw_name(None))
+
+    @unittest.skipUnless(PIXELS_AVAILABLE, "necesita numpy y PIL")
+    def test_a_real_photograph_comes_out_upright(self) -> None:
+        from io import BytesIO
+
+        from PIL import Image
+        from generate_copies import Geometry, apply_geometry, working_photograph
+
+        buffer = BytesIO()
+        Image.new("RGB", (64, 40), (200, 30, 30)).save(buffer, "JPEG")
+        raw = tiff_with_orientation(6) + bare_jpeg(6000, 4000) + buffer.getvalue()
+        # The largest one is damaged inside: the next one is the photograph.
+        photograph = working_photograph("AR-0001/a_master.nef", raw)
+        self.assertIsNotNone(photograph)
+        upright, _ = apply_geometry(
+            Image.open(BytesIO(photograph)), Geometry(rotation=0, crop=None, corners=None)
+        )
+        self.assertEqual(upright.size, (40, 64))
+        self.assertIsNone(working_photograph("AR-0001/a_master.nef", tiff_with_orientation(6)))
+        self.assertEqual(working_photograph("AR-0001/a_master.jpg", b"x"), b"x")
 
 
 @unittest.skipUnless(PIXELS_AVAILABLE, "necesita numpy y PIL, que solo hacen falta para los píxeles")
