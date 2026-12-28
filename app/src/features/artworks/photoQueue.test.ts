@@ -18,7 +18,7 @@ import type { PreparedShot } from '../../lib/images'
 function shot(
   edit: PhotoEdit,
   cropSource?: PreparedShot['cropSource'],
-  extra?: Pick<PreparedShot, 'fileDate' | 'provenance'>,
+  extra?: Pick<PreparedShot, 'fileDate' | 'provenance' | 'pixels'>,
 ) {
   const master = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], 'IMG_0001.jpg', {
     type: 'image/jpeg',
@@ -58,6 +58,13 @@ const TILTED: Corners = {
 }
 
 describe('la cola de fotos pendientes (RF-410)', () => {
+  it('conserva la fotografía sacada de un RAW, y tolera una fila que no la tiene (RF-422)', () => {
+    const edit = normalizeEdit({ rotation: 0, crop: null })
+    const pixels = new Blob([new Uint8Array([3])], { type: 'image/jpeg' })
+    expect(rehydrate(toStoredShot(shot(edit, undefined, { pixels }))).prepared.pixels).toBe(pixels)
+    expect(rehydrate(toStoredShot(shot(edit))).prepared.pixels).toBeUndefined()
+  })
+
   it('conserva esquinas y procedencia del encuadre al guardar y rehidratar (RF-410, ADR-008)', () => {
     expect(isConvexQuadrilateral(TILTED)).toBe(true)
     const original = normalizeEdit({ rotation: 90, crop: null, corners: TILTED })

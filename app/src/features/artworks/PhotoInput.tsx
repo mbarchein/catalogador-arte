@@ -1,6 +1,17 @@
 import { useRef, useState } from 'react'
 import { prepareShot, validateFile, type PreparedShot } from '../../lib/images'
+import { RAW_ACCEPT } from '../../lib/raw'
 import { CameraIcon, ImageIcon } from '../../components/ui'
+
+/**
+ * What the file selector offers. The RAW extensions are added only where there is a mouse:
+ * on a phone, anything besides `image/*` replaces the photo gallery with a file browser,
+ * and the phone is where the gallery is used every day.
+ */
+export function fileAccept(): string {
+  const desktop = window.matchMedia?.('(pointer: fine)').matches ?? false
+  return desktop ? `image/*,${RAW_ACCEPT}` : 'image/*'
+}
 
 /** Which entry path produced the photos: the camera or the file selector. */
 export type PhotoSource = 'camera' | 'files'
@@ -46,7 +57,9 @@ export function PhotoInput({
         continue
       }
       try {
-        prepared.push(await prepareShot(file))
+        const shot = await prepareShot(file)
+        prepared.push(shot)
+        if (shot.warning) newErrors.push(shot.warning)
       } catch {
         // A file with an image extension but corrupt content lands here: the
         // browser cannot decode it.
@@ -126,7 +139,7 @@ export function PhotoInput({
         <input
           ref={filesRef}
           type="file"
-          accept="image/*"
+          accept={fileAccept()}
           multiple
           className="hidden"
           onChange={(e) => {

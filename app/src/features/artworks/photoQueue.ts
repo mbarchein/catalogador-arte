@@ -66,6 +66,9 @@ export interface StoredShot {
   master: Blob
   masterName: string
   masterType: string
+  // The JPEG taken out of a camera RAW (RF-422), so that a reload does not have to look
+  // for it again. Absent for every other format and in rows written before it existed.
+  pixels?: Blob
   thumbnail: Blob
   derivative: Blob
   originalWidth: number
@@ -308,6 +311,7 @@ export function toStoredShot(shot: QueuedShotInput): StoredShot {
     master: shot.prepared.master,
     masterName: shot.prepared.master.name,
     masterType: shot.prepared.master.type,
+    pixels: shot.prepared.pixels,
     thumbnail: shot.prepared.thumbnail,
     derivative: shot.prepared.derivative,
     originalWidth: shot.prepared.originalWidth,
@@ -406,6 +410,7 @@ export function rehydrate(row: StoredShot): {
       // stored with the row precisely so that this rebuild does not have to invent
       // anything.
       master: new File([row.master], row.masterName, { type: row.masterType }),
+      pixels: row.pixels instanceof Blob ? row.pixels : undefined,
       thumbnail: row.thumbnail,
       derivative: row.derivative,
       originalWidth: row.originalWidth,

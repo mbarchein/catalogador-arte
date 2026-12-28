@@ -4,6 +4,7 @@ import { NO_EDIT, editToColumns, isNoEdit, type CropSource, type PhotoEdit } fro
 import type { PhotoProvenance } from './types'
 import { putSignedFile, type SignedPutResult, type UploadProgressEvent } from './signedUpload'
 import { bytesBefore, planParts, useMultipart } from './multipartUpload'
+import { firstDecodable, isRawName, readRaw } from './raw'
 
 /**
  * Three levels per shot (ADR-002). Derivatives are generated **in the browser
@@ -200,8 +201,17 @@ export function derivativeFormatOf(blob: Blob): DerivativeFormat {
 export interface PreparedShot {
   /** Original file, unrecoded: it is the archive master. */
   master: File
+  /**
+   * The photograph to work on when the master is a camera RAW, which no browser decodes:
+   * the JPEG the camera wrote inside it (RF-422). Absent for every other format, where the
+   * master is its own photograph. Read it through `workingPhotograph`.
+   */
+  pixels?: Blob
+  /** What the cataloger has to be told about this file, ready to show, or null. */
+  warning?: string | null
   thumbnail: Blob
   derivative: Blob
+  /** Zero, like the height, when the original cannot be seen here (see `isUnreadable`). */
   originalWidth: number
   originalHeight: number
   /** Local URL for the preview. Must be revoked when the shot is discarded. */
@@ -275,7 +285,8 @@ export function computeTarget(
 
 /** Checks what can be checked without decoding the image. */
 export function validateFile(file: File): string | null {
-  if (!file.type.startsWith('image/')) {
+  // Most browsers give a camera RAW no type at all, so it is known by its name.
+  if (!file.type.startsWith('image/') && !isRawName(file.name)) {
     return `«${file.name}» no es una imagen.`
   }
   if (file.size > MAX_BYTES) {
@@ -305,7 +316,7 @@ function encodeCanvas(
 }
 
 async function downscale(
-  bitmap: ImageBitmap,
+  bitmap: ImageBitmap | HTMLCanvasElement,
   level: ImageLevel,
   format: DerivativeFormat,
 ): Promise<Blob> {
@@ -358,6 +369,8 @@ export async function readShotDate(file: Blob): Promise<PhotoTakenDate | null> {
  * the archive fills with line scans, this is the place to look.
  */
 export async function prepareShot(file: File): Promise<PreparedShot> {
+  if (isRawName(file.name)) return prepareRawShot(file)
+
   // `imageOrientation: 'from-image'` applies the EXIF orientation. Without it,
   // a photo taken vertically with the phone would be stored rotated in the
   // derivatives while the master looks fine — the kind of inconsistency nobody
@@ -395,6 +408,94 @@ export async function prepareShot(file: File): Promise<PreparedShot> {
   } finally {
     bitmap.close()
   }
+}
+
+/** Said when a RAW is stored without anybody being able to see it here. */
+export function rawUnreadableWarning(name: string): string {
+  return `«${name}» no trae vista previa: se guardará el original, pero aquí no se verá.`
+}
+
+/** Said when the only photograph inside the RAW is smaller than the consultation copy. */
+export function rawSmallWarning(name: string, width: number, height: number): string {
+  return `«${name}» trae una vista previa pequeña (${width}×${height}). El original se guarda entero.`
+}
+
+/** Why a RAW with no photograph inside cannot be opened in the editor. */
+export const RAW_NOT_EDITABLE = 'Este original no trae vista previa: no se puede editar aquí.'
+
+/** Whether nobody can see this shot here, although its original will be stored. */
+export function isUnreadable(shot: Pick<PreparedShot, 'originalWidth'>): boolean {
+  return shot.originalWidth === 0
+}
+
+/** The file whose pixels are edited: the master, or the JPEG inside it when it is a RAW. */
+export function workingPhotograph(shot: Pick<PreparedShot, 'master' | 'pixels'>): Blob {
+  return shot.pixels ?? shot.master
+}
+
+/**
+ * A camera RAW (RF-422). The derivatives come from the JPEG the camera wrote inside it
+ * and the RAW travels untouched as the master.
+ *
+ * **It is never refused for what it contains.** With no usable JPEG, the copies are a
+ * plate saying there is no preview —the row needs both, and the lists never show a blank
+ * gap— and the warning says so before anything is uploaded.
+ */
+async function prepareRawShot(file: File): Promise<PreparedShot> {
+  // A file that cannot even be read still throws: there would be nothing to store.
+  const { photographs, taken } = await readRaw(file)
+  const developed = await firstDecodable(photographs, (photograph) =>
+    createImageBitmap(photograph, { imageOrientation: 'from-image' }),
+  )
+  const format = await derivativeFormat()
+  const bitmap = developed?.decoded ?? null
+  const image = bitmap ?? noPreviewPlate(extension(file.name))
+  try {
+    const [thumbnail, derivative] = await Promise.all([
+      downscale(image, 'thumbnail', format),
+      downscale(image, 'derivative', format),
+    ])
+    const small =
+      bitmap !== null && Math.max(bitmap.width, bitmap.height) < LEVELS.derivative.longEdge
+    return {
+      master: file,
+      pixels: developed?.photograph,
+      warning:
+        bitmap === null
+          ? rawUnreadableWarning(file.name)
+          : small
+            ? rawSmallWarning(file.name, bitmap.width, bitmap.height)
+            : null,
+      thumbnail,
+      derivative,
+      originalWidth: bitmap?.width ?? 0,
+      originalHeight: bitmap?.height ?? 0,
+      preview: URL.createObjectURL(thumbnail),
+      format,
+      fileDate: taken,
+      edit: NO_EDIT,
+    }
+  } finally {
+    bitmap?.close()
+  }
+}
+
+/** The plate shown in place of a RAW nobody can see here. */
+function noPreviewPlate(format: string): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1200
+  canvas.height = 900
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('El navegador no ha dado un contexto de dibujo')
+  ctx.fillStyle = '#e7e5e4'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.fillStyle = '#57534e'
+  ctx.textAlign = 'center'
+  ctx.font = 'bold 150px sans-serif'
+  ctx.fillText(format.toUpperCase(), 600, 440)
+  ctx.font = '80px sans-serif'
+  ctx.fillText('Sin vista previa', 600, 580)
+  return canvas
 }
 
 function extension(name: string): string {
@@ -1060,8 +1161,10 @@ export async function uploadShot(
       // It was already computed and already shown before uploading — it was only
       // missing from the row, where the panel of §7.1 needs it once the file is in B2
       // and reading it back would mean downloading megabytes.
-      original_width: shot.originalWidth,
-      original_height: shot.originalHeight,
+      // Null for a RAW with no photograph inside: that is how the photos page knows it
+      // cannot be edited, without downloading it to find out.
+      original_width: shot.originalWidth || null,
+      original_height: shot.originalHeight || null,
       // Chosen, never inferred (RF-417). Own work when nobody said otherwise, which is
       // both the column's default and what 35 of the 39 rows are.
       provenance: options.provenance ?? shot.provenance ?? 'OWN',

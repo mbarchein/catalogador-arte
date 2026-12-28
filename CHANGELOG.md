@@ -2,6 +2,14 @@
 
 ### Interfaz
 
+**Se pueden subir fotos RAW de cámara**
+
+- El RAW **se guarda intacto como original**. Lo que se ve y se edita es la imagen que la cámara
+  guarda dentro de él.
+- Si no trae ninguna, **se avisa al elegirlo y se guarda igualmente**. En su lugar se lee «Sin vista
+  previa» y no se puede editar.
+- Si la que trae es pequeña, también se avisa. El tamaño máximo sigue siendo de 60 MB.
+
 **La ficha en PDF, sin frase bajo el código QR**
 
 - Se quita «Abre esta ficha en la aplicación, al día.». El código sigue abriendo la ficha.

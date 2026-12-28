@@ -18,6 +18,7 @@
  */
 
 import { LEVELS, randomSuffix, validateFile, type DerivativeExtension } from '../../lib/images'
+import { isRawName } from '../../lib/raw'
 import type { Exhibition } from '../../lib/types'
 
 /**
@@ -91,6 +92,8 @@ export function hasPoster(row: Pick<Exhibition, 'poster_thumbnail_path'>): boole
  * aquí. Se comprueba ANTES de empezar a subir, que sobre datos móviles es el punto.
  */
 export function posterFileRefusal(file: File): string | null {
+  // Una fotografía RAW se archiva aunque no se vea; un cartel que no se ve no es un cartel.
+  if (isRawName(file.name)) return `«${file.name}» es un RAW. Sube el cartel en JPEG o PNG.`
   return validateFile(file)
 }
 

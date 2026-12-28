@@ -20,9 +20,9 @@
  * be tested, and its fixtures are built byte by byte in the test. It also means the
  * caller decides how much of the file to read — see `EXIF_SLICE_BYTES`.
  *
- * **JPEG only.** PNG and HEIC return null rather than a partial answer: the masters
- * are JPEG by decision of the owner, and a HEIC parser is a different container
- * (ISO-BMFF boxes) for a format the application never writes.
+ * **JPEG, and the TIFF header a camera RAW starts with** (`readTiffExif`, for raw.ts).
+ * PNG and HEIC return null rather than a partial answer: a HEIC parser is a different
+ * container (ISO-BMFF boxes) for a format the application never writes.
  *
  * Two things this deliberately does NOT do, both because they produce a plausible
  * wrong answer:
@@ -434,17 +434,32 @@ export function exifDateOnly(when: ExifDateTime): string {
  */
 export function readPhotoExif(buffer: ArrayBuffer): PhotoExif | null {
   if (!buffer || buffer.byteLength < 12) return null
+  const base = findApp1(new DataView(buffer))
+  return base === null ? null : readTiffExif(buffer, base)
+}
+
+/**
+ * The number after the byte order. 42 is TIFF and is what every EXIF block carries; the
+ * other three are how Olympus («RO», «RS») and Panasonic (0x55) sign their RAW files,
+ * which from there on are ordinary TIFF directories.
+ */
+const TIFF_MAGIC: ReadonlySet<number> = new Set([42, 0x4f52, 0x5352, 0x55])
+
+/**
+ * The same whitelist, read from a TIFF header at `base` instead of from a JPEG.
+ *
+ * It is separate because a camera RAW file **is** a TIFF, with no APP1 to walk to
+ * (see raw.ts). `exifBase` is for Canon's CR3, which keeps the Exif directory in a
+ * second TIFF block of its own instead of pointing at it from the first.
+ */
+export function readTiffExif(
+  buffer: ArrayBuffer,
+  base: number,
+  exifBase?: number,
+): PhotoExif | null {
   const view = new DataView(buffer)
-
-  const base = findApp1(view)
-  if (base === null || base + 8 > view.byteLength) return null
-
-  // The TIFF header: byte order, the number 42 as a check that the order was read
-  // correctly, and the offset of the first directory.
-  const order = view.getUint16(base)
-  if (order !== 0x4949 && order !== 0x4d4d) return null
-  const le = order === 0x4949
-  if (view.getUint16(base + 2, le) !== 42) return null
+  const le = tiffByteOrder(view, base)
+  if (le === null) return null
 
   const found = new Map<number, RawEntry>()
   readIfd(view, base, view.getUint32(base + 4, le), le, IFD0_TAGS, found)
@@ -457,6 +472,11 @@ export function readPhotoExif(buffer: ArrayBuffer): PhotoExif | null {
   if (pointer) {
     const offset = readNumber(view, pointer, le)
     if (offset !== null) readIfd(view, base, offset, le, EXIF_TAGS, found)
+  }
+  // The entries of both blocks are read with one byte order, so a second block in the
+  // other one is ignored rather than misread.
+  if (exifBase !== undefined && tiffByteOrder(view, exifBase) === le) {
+    readIfd(view, exifBase, view.getUint32(exifBase + 4, le), le, EXIF_TAGS, found)
   }
 
   const text = (tag: number) => {
@@ -508,6 +528,18 @@ export function readPhotoExif(buffer: ArrayBuffer): PhotoExif | null {
   // and the panel should say «esta fotografía no trae datos de cámara» rather than
   // draw a heading over nine absent fields.
   return hasAnyDatum(exif) ? exif : null
+}
+
+/**
+ * True for little-endian, false for big-endian, null when there is no TIFF header here.
+ * The magic number is the check that the order was read correctly.
+ */
+function tiffByteOrder(view: DataView, base: number): boolean | null {
+  if (base < 0 || base + 8 > view.byteLength) return null
+  const order = view.getUint16(base)
+  if (order !== 0x4949 && order !== 0x4d4d) return null
+  const le = order === 0x4949
+  return TIFF_MAGIC.has(view.getUint16(base + 2, le)) ? le : null
 }
 
 /** Zero and negative are «unknown» in these fields, not measurements. */

@@ -7,6 +7,7 @@ import {
   derivativeFormat,
   derivativePaths,
   masterDownloadUrl,
+  RAW_NOT_EDITABLE,
   randomSuffix,
   signedUrl,
   type DerivativeFormat,
@@ -25,6 +26,7 @@ import {
   type PhotoEdit,
   type Size,
 } from './imageEdits'
+import { firstDecodable, isRawName, readRaw } from './raw'
 import { applyColorLuts, buildColorLuts, isNoColor, type ColorLuts } from './imageColor'
 import { clippingOf, clippingToColumns, type Clipping } from './imageHistogram'
 import type { PixelRaster } from './imagePixels'
@@ -1247,6 +1249,16 @@ export interface EditSource {
   fromMaster: boolean
 }
 
+/** The largest JPEG inside a RAW that this browser can decode, or null. */
+async function rawPhotograph(master: Blob): Promise<Blob | null> {
+  const { photographs } = await readRaw(master)
+  const found = await firstDecodable(photographs, async (photograph) => {
+    const bitmap = await createImageBitmap(photograph)
+    bitmap.close()
+  })
+  return found?.photograph ?? null
+}
+
 /**
  * The image to edit, preferring the master.
  *
@@ -1266,11 +1278,20 @@ export async function editSource(
   onProgress?: TransferListener,
 ): Promise<EditSource> {
   if (row.master_path) {
+    let master: Blob | null = null
     try {
       const url = await masterDownloadUrl(row.master_path)
-      return { blob: await fetchBlob(url, onProgress), fromMaster: true }
+      master = await fetchBlob(url, onProgress)
     } catch {
       /* falls back to the consultation copy below */
+    }
+    if (master) {
+      if (!isRawName(row.master_path)) return { blob: master, fromMaster: true }
+      // The same photograph the copies were made from (RF-422). It counts as the master
+      // because the framing is measured over it, here and in the batch tool.
+      const photograph = await rawPhotograph(master)
+      if (!photograph) throw new Error(RAW_NOT_EDITABLE)
+      return { blob: photograph, fromMaster: true }
     }
   }
   const url = await signedUrl(row.derivative_path)

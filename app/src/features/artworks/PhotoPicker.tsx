@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import type { PreparedShot } from '../../lib/images'
+import {
+  RAW_NOT_EDITABLE,
+  isUnreadable,
+  workingPhotograph,
+  type PreparedShot,
+} from '../../lib/images'
 import {
   editSummary,
   isNoEdit,
@@ -232,7 +237,7 @@ export function PhotoPicker({
     }
     setApplying(true)
     try {
-      const levels = await renderEditedLevels(shot.prepared.master, edit)
+      const levels = await renderEditedLevels(workingPhotograph(shot.prepared), edit)
       URL.revokeObjectURL(shot.prepared.preview)
       onChange(
         shots.map((s) =>
@@ -383,7 +388,12 @@ export function PhotoPicker({
               applied to the copies, never to the master (ADR-002). */}
           <button
             type="button"
-            disabled={applying || openShot.status === 'uploading' || openShot.status === 'uploaded'}
+            disabled={
+              isUnreadable(openShot.prepared) ||
+              applying ||
+              openShot.status === 'uploading' ||
+              openShot.status === 'uploaded'
+            }
             onClick={() => setEditingKey(openShot.key)}
             className="btn-secondary w-full"
           >
@@ -405,6 +415,7 @@ export function PhotoPicker({
               type="button"
               disabled={
                 carried.color === null ||
+                isUnreadable(openShot.prepared) ||
                 applying ||
                 openShot.status === 'uploading' ||
                 openShot.status === 'uploaded'
@@ -426,7 +437,7 @@ export function PhotoPicker({
               El mismo color que la anterior
             </button>
             <p className="mt-1 text-xs text-stone-500">
-              {carried.reason ??
+              {(isUnreadable(openShot.prepared) ? RAW_NOT_EDITABLE : carried.reason) ??
                 'Repite en esta fotografía el ajuste de color de la última que corregiste. Es un ' +
                   'punto de partida: se puede ajustar después en el editor.'}
             </p>
@@ -453,7 +464,9 @@ export function PhotoPicker({
           </div>
 
           <p className="text-xs text-stone-500">
-            Original {openShot.prepared.originalWidth}×{openShot.prepared.originalHeight} px,{' '}
+            Original{' '}
+            {!isUnreadable(openShot.prepared) &&
+              `${openShot.prepared.originalWidth}×${openShot.prepared.originalHeight} px, `}
             {/* Decimal comma, like every other number the cataloger reads (es-ES). */}
             {(openShot.prepared.master.size / 1_048_576).toFixed(1).replace('.', ',')} MB. Se
             subirán tres versiones: miniatura, consulta y máster de archivo.
@@ -492,7 +505,7 @@ export function PhotoPicker({
 
       {editingShot && (
         <PhotoEditor
-          source={editingShot.prepared.master}
+          source={workingPhotograph(editingShot.prepared)}
           initialEdit={editingShot.prepared.edit}
           title={`Toma ${SHOT_TYPE_LABEL[editingShot.shotType]} sin subir`}
           shotType={editingShot.shotType}

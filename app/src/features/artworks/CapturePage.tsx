@@ -26,7 +26,12 @@ import {
   TriStateIcons,
   YearStepper,
 } from '../../components/ui'
-import { CORRECTED_NOT_GENERATED, uploadShot, type CorrectedCopyResult } from '../../lib/images'
+import {
+  CORRECTED_NOT_GENERATED,
+  uploadShot,
+  workingPhotograph,
+  type CorrectedCopyResult,
+} from '../../lib/images'
 import { renderCorrectedCopy } from '../../lib/imageRender'
 import { isNoEdit } from '../../lib/imageEdits'
 import { preparingCopyText, uploadStatusText } from './uploadProgress'
@@ -441,7 +446,7 @@ export function CapturePage() {
    */
   async function correctedCopyOf(shot: QueuedShot): Promise<CorrectedCopyResult> {
     try {
-      return await renderCorrectedCopy(shot.prepared.master, shot.prepared.edit)
+      return await renderCorrectedCopy(workingPhotograph(shot.prepared), shot.prepared.edit)
     } catch {
       return { status: 'PENDING', reason: CORRECTED_NOT_GENERATED }
     }

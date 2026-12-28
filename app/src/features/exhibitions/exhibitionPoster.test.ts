@@ -120,6 +120,8 @@ describe('lo que se rechaza antes de gastar datos móviles', () => {
 
   it('lo que no es una imagen', () => {
     expect(posterFileRefusal(file('cartel.pdf', 'application/pdf', 1000))).toContain('no es una imagen')
+    // RF-422 archives a RAW that nobody can see; a poster exists to be seen.
+    expect(posterFileRefusal(file('cartel.cr3', '', 1000))).toContain('JPEG o PNG')
   })
 
   it('y lo que no cabe en el almacén, dicho en megabytes', () => {

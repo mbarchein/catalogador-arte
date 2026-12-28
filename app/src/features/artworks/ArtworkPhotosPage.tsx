@@ -13,7 +13,14 @@ import {
   PHOTO_SECTIONS,
   type PhotoDataDraft,
 } from './photoData'
-import { CORRECTED_NOT_GENERATED, uploadShot, type CorrectedCopyResult } from '../../lib/images'
+import {
+  CORRECTED_NOT_GENERATED,
+  RAW_NOT_EDITABLE,
+  uploadShot,
+  workingPhotograph,
+  type CorrectedCopyResult,
+} from '../../lib/images'
+import { isRawName } from '../../lib/raw'
 import {
   colorAvailability,
   composeEdits,
@@ -454,7 +461,7 @@ export function ArtworkPhotosPage() {
    */
   async function correctedCopyOf(shot: QueuedShot): Promise<CorrectedCopyResult> {
     try {
-      return await renderCorrectedCopy(shot.prepared.master, shot.prepared.edit)
+      return await renderCorrectedCopy(workingPhotograph(shot.prepared), shot.prepared.edit)
     } catch {
       return { status: 'PENDING', reason: CORRECTED_NOT_GENERATED }
     }
@@ -582,6 +589,11 @@ export function ArtworkPhotosPage() {
         setError(
           'No se han podido leer el color ni la procedencia, así que no se abre el editor: guardar sin ese dato borraría el ajuste. Inténtalo con mejor cobertura.',
         )
+        return
+      }
+      // A RAW stored without a preview (RF-422): said before downloading its megabytes.
+      if (isRawName(row.master_path) && detail.original_width === null) {
+        setError(RAW_NOT_EDITABLE)
         return
       }
       const stored = photoEdit(row, detail)

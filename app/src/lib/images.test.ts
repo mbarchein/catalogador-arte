@@ -822,6 +822,13 @@ describe('uploadShot: la fecha del fichero, el tamaño y la procedencia (RF-416,
     expect(lastRow().original_height).toBe(2252)
   })
 
+  it('un RAW que no se puede ver se registra sin tamaño, no con cero (RF-422)', async () => {
+    const shot = { ...shotOf(masterOf()), originalWidth: 0, originalHeight: 0 }
+    await uploadShot('AR-0001', shot, { shotType: 'GENERAL', isIndex: false })
+    expect(lastRow().original_width).toBeNull()
+    expect(lastRow().original_height).toBeNull()
+  })
+
   it('escribe la procedencia que eligió la catalogadora y por omisión propia (RF-417)', async () => {
     await uploadShot('AR-0001', shotOf(masterOf()), { shotType: 'GENERAL', isIndex: false })
     expect(lastRow().provenance).toBe('OWN')
