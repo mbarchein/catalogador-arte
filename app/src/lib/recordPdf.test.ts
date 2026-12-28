@@ -70,6 +70,7 @@ const ARTWORK: Artwork = {
   existence_status: 'PRESERVED',
   photographed: false,
   measurements_verified: false,
+  orientation_determined: false,
   back_verified: false,
   back_notes: '',
   inventory_phase_completed: false,

@@ -839,6 +839,8 @@ export interface Artwork {
   existence_status: ExistenceStatusValue
   photographed: boolean
   measurements_verified: boolean
+  /** Known which side is up (RF-228). False is «sin revisar». */
+  orientation_determined: boolean
   /** The framed artwork was taken apart to look at its back (RF-225). */
   back_verified: boolean
   /** What was found there. Empty with the mark set means there was nothing. */

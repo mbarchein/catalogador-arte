@@ -15,6 +15,7 @@ import { ConservationFields, conservationColumns } from './ConservationFields'
 import { FramingFields } from './FramingFields'
 import { BackVerificationFields, PhaseOneToggle, backColumns, showsBack } from './BackVerification'
 import { FramedMeasures } from './FramedMeasures'
+import { OrientationToggle, orientationText } from './OrientationToggle'
 import { PanelFields, PanelFramingFields } from './PanelFields'
 import {
   blankPanel,
@@ -492,6 +493,7 @@ export function ArtworkPage() {
             <DataRow label="Soporte" value={artwork.support} />
             <DataRow label="Medidas" value={displayMeasurements(artwork)} />
             {framed !== null && <DataRow label="Medidas con marco" value={framed} />}
+            <DataRow label="Orientación" value={orientationText(artwork.orientation_determined)} />
             {/* RF-226 */}
             {artwork.panels.length > 0 && (
               <DataRow label="Paneles" value={panelsName(artwork.panels.length)} />
@@ -1345,6 +1347,7 @@ function EditForm({
         existence_status: data.existence_status,
         physical_place_id: data.physical_place_id,
         measurements_verified: data.measurements_verified,
+        orientation_determined: data.orientation_determined,
         ...backColumns(data),
         panels: panelPlan.panels,
         framed_separately: separately,
@@ -1490,6 +1493,11 @@ function EditForm({
             </div>
           ))}
         </div>
+
+        <OrientationToggle
+          determined={data.orientation_determined}
+          onChange={(v) => set('orientation_determined', v)}
+        />
 
         <div>
           <label className="label" htmlFor="e-technique">

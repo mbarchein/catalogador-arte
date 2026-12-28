@@ -76,6 +76,7 @@ const FIELD_LABEL: Readonly<Record<string, string>> = {
   framed_depth_cm: 'las medidas con marco',
   panels: 'los paneles',
   framed_separately: 'si cada panel tiene su marco',
+  orientation_determined: 'si la orientación está determinada',
   measurements_verified: 'si las medidas están verificadas',
   back_verified: 'si el reverso está verificado',
   back_notes: 'las anotaciones del reverso',

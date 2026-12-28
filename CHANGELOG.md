@@ -26,6 +26,11 @@
   la obra sin marco quedan por medir.
 - En las que tienen la enmarcación sin revisar no se ha movido nada.
 
+**La orientación de la obra**
+
+- Junto a las medidas se marca si la **orientación** está «Determinada» o «Sin revisar». Todas empiezan sin
+  revisar.
+
 **La cartela de la obra**
 
 - La ficha tiene un grupo nuevo, **«Cartela»**: se marca si la obra la tiene y, entonces, se pueden

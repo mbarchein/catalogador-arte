@@ -38,7 +38,7 @@ const KEY = 'catalogador.artworks-mirror'
  *
  * And to 5 for the same reason, with the label and the artist's valuations (RF-223, RF-224)
  * and the verified back (RF-225). And to 6, with the panels and
- * the measures with the frame on (RF-226, RF-227).
+ * the measures with the frame on (RF-226, RF-227), and the orientation (RF-228).
  */
 const VERSION = 6
 
