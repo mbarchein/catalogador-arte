@@ -71,6 +71,8 @@ function matches(row, key, expression) {
       return actual <= value
     case 'like':
     case 'ilike':
+      // Escaped on the same line.
+      // nosemgrep: detect-non-literal-regexp
       return new RegExp(`^${raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*')}$`, 'i').test(
         String(actual ?? ''),
       )

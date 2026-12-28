@@ -43,6 +43,7 @@ Requiere Docker y `make`. No hace falta instalar Node, Python ni la CLI de Supab
 ```bash
 make up          # levanta todo y crea los usuarios de prueba
 make verificar   # infraestructura, tipos, tests de SQL y de frontend
+make seguridad   # fallos de seguridad en el código (SAST) y dependencias vulnerables (CVE)
 make help        # el resto de comandos
 ```
 

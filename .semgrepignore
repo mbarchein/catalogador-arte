@@ -1,0 +1,10 @@
+# What `make sast` does not look at. This file replaces Semgrep's own list.
+:include .gitignore
+
+# Nginx of the local stack and of `make preview`: neither is deployed (Vercel serves).
+docker/gateway.conf
+app/nginx.conf
+
+# Tests are not shipped. Secrets in them are still caught by GitHub's own scanning.
+*.test.ts
+*.test.tsx

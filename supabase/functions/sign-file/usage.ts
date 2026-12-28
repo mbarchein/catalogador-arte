@@ -35,6 +35,8 @@ export interface UsagePage {
 export const MAX_USAGE_PAGES = 200
 
 function tag(xml: string, name: string): string | null {
+  // `name` is always a literal of this file.
+  // nosemgrep: detect-non-literal-regexp
   const found = new RegExp(`<${name}>([^<]*)</${name}>`).exec(xml)
   return found === null ? null : found[1]!
 }

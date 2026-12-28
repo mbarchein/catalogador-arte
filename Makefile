@@ -20,7 +20,7 @@ DEV_HOST_ENV := $(shell grep -E '^DEV_HOST=' .env 2>/dev/null | cut -d= -f2)
 HOST := $(if $(DEV_HOST_ENV),$(DEV_HOST_ENV),localhost)
 AVISO_HOST := $(if $(DEV_HOST_ENV),Configurado para la red local: abre http://$(DEV_HOST_ENV):$(PUERTO_APP) en el movil.,Para probar desde el movil: make movil)
 .PHONY: help up down reset logs ps psql seed-users db-test test typecheck permisos \
-        build preview clean verificar infra-check infra-plan infra-apply movil \
+        build preview clean verificar seguridad sast cve infra-check infra-plan infra-apply movil \
         db-pull db-load db-clone casos-color
 
 help: ## Lista de comandos
@@ -151,6 +151,16 @@ verificar: ## Todo lo que verifica CI: pipeline, infra, tipos, tests de SQL y de
 	$(MAKE) typecheck
 	$(MAKE) db-test
 	$(MAKE) test
+
+# Apart from `verificar` on purpose: both depend on lists published outside, so they can
+# turn red with nothing having changed here. In CI they have their own workflow.
+seguridad: sast cve ## Analisis de seguridad: sast y cve
+
+sast: ## Busca fallos de seguridad en el codigo (Semgrep)
+	docker compose run --rm sast
+
+cve: ## Busca vulnerabilidades conocidas (CVE) en las dependencias (OSV-Scanner)
+	docker compose run --rm cve
 
 permisos: ## Recupera la propiedad de los ficheros que el contenedor creó como root
 	@# El contenedor de node corre como root, así que package-lock.json y otros

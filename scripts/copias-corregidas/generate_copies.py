@@ -265,6 +265,8 @@ class Api:
         for key, value in (headers or {}).items():
             request.add_header(key, value)
         try:
+            # The address comes from the tool's own configuration, not from data.
+            # nosemgrep: dynamic-urllib-use-detected
             with urllib.request.urlopen(request, timeout=300) as response:
                 return response.status, response.read()
         except urllib.error.HTTPError as error:

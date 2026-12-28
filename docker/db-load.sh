@@ -248,7 +248,7 @@ if [ -d "$volcado/obras" ]; then
   API="http://localhost:${PUERTO_API:-8321}"
   # The local environment's service_role JWT. It is not a secret: it is in
   # docker-compose.yml, signed with Supabase self-host's default key.
-  CLAVE="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UtbG9jYWwiLCJpYXQiOjE3MzU2ODk2MDAsImV4cCI6MjA4Mjc1ODQwMH0.hKugUZ3psc796Vm1pvDwNp_KGtbvF22bnuyE6pjGQFk"
+  CLAVE="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UtbG9jYWwiLCJpYXQiOjE3MzU2ODk2MDAsImV4cCI6MjA4Mjc1ODQwMH0.hKugUZ3psc796Vm1pvDwNp_KGtbvF22bnuyE6pjGQFk" # nosemgrep: detected-jwt-token
 
   echo "Subiendo las fotografías al almacenamiento local…"
   subidas=0

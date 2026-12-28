@@ -16,8 +16,8 @@
 
 x-jwt: &jwt-env
   JWT_SECRET: &jwt-secret your-super-secret-jwt-token-with-at-least-32-characters-long
-  ANON_KEY: &anon-key eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWxvY2FsIiwiaWF0IjoxNzM1Njg5NjAwLCJleHAiOjIwODI3NTg0MDB9.JOdqQjQ623ht1NBb6JtdPmy2iDc6S7QloNGa5YBQ4Ao
-  SERVICE_ROLE_KEY: &service-key eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UtbG9jYWwiLCJpYXQiOjE3MzU2ODk2MDAsImV4cCI6MjA4Mjc1ODQwMH0.hKugUZ3psc796Vm1pvDwNp_KGtbvF22bnuyE6pjGQFk
+  ANON_KEY: &anon-key eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWxvY2FsIiwiaWF0IjoxNzM1Njg5NjAwLCJleHAiOjIwODI3NTg0MDB9.JOdqQjQ623ht1NBb6JtdPmy2iDc6S7QloNGa5YBQ4Ao # nosemgrep: detected-jwt-token
+  SERVICE_ROLE_KEY: &service-key eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UtbG9jYWwiLCJpYXQiOjE3MzU2ODk2MDAsImV4cCI6MjA4Mjc1ODQwMH0.hKugUZ3psc796Vm1pvDwNp_KGtbvF22bnuyE6pjGQFk # nosemgrep: detected-jwt-token
 
 services:
   # The SAME major version as production (PostgreSQL 17). It is not cosmetic: a
@@ -289,7 +289,7 @@ services:
       additional_contexts:
         repo: .
       args:
-        VITE_SUPABASE_URL: http://localhost:${PUERTO_API:-8321}
+        VITE_SUPABASE_URL: http://${DEV_HOST:-localhost}:${PUERTO_API:-8321}
         VITE_SUPABASE_ANON_KEY: *anon-key
         VITE_APP_URL: http://${DEV_HOST:-localhost}:${PUERTO_PREVIEW:-4173}
     ports:
@@ -331,6 +331,38 @@ services:
     network_mode: bridge
     environment:
       PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - .:/repo:ro
+
+  # Static analysis of our own code (SAST). It only sees what Git tracks, so neither
+  # `volcados/` nor `.env` are read, and `--metrics=off` sends nothing out: the rules are
+  # downloaded, the code stays here.
+  sast:
+    profiles: ["checks"]
+    image: semgrep/semgrep:1.190.0
+    working_dir: /repo
+    network_mode: bridge
+    environment:
+      # The repository belongs to another user than the container's, and Git refuses it.
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: /repo
+    command: >-
+      semgrep scan --error --metrics=off --disable-version-check --quiet
+      --config p/default --config p/security-audit --config p/secrets
+      --config p/typescript --config p/react --config p/python
+      --config p/dockerfile --config p/terraform --config p/github-actions
+      .
+    volumes:
+      - .:/repo:ro
+
+  # Known vulnerabilities (CVE) in the locked dependencies, against Google's OSV database.
+  # Only names and versions of public packages leave the machine.
+  cve:
+    profiles: ["checks"]
+    image: ghcr.io/google/osv-scanner:v2.8.1
+    network_mode: bridge
+    command: ["scan", "source", "--recursive", "/repo"]
     volumes:
       - .:/repo:ro
 

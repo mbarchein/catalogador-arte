@@ -1,0 +1,45 @@
+name: seguridad
+
+# SAST over our own code and CVE over the dependencies, with the same containers as
+# `make sast` and `make cve`: what fails here is reproduced with that command.
+#
+# It is a workflow of its own and it does NOT gate the deployment. Both checks compare
+# against lists published outside the repository, so they can turn red without anything
+# having changed here, and that day a fix must still be able to reach production. It is
+# the same reason the Supabase CLI is pinned in desplegar.yml. A red here is an email
+# to whoever pushed, and it is to be dealt with, not ignored.
+#
+# And that is also why it runs every week with no push at all: a vulnerability is
+# published about code that was already there.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seguridad-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Fallos de seguridad en el código
+        run: make sast
+
+  cve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Vulnerabilidades conocidas en las dependencias
+        run: make cve
