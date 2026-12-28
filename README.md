@@ -67,14 +67,14 @@ carga en local. Necesita `SUPABASE_DB_URL` en `.env` (ver `.env.example`).
 
 ```bash
 make db-pull            # descarga los datos a volcados/
-make db-load            # los carga en el stack local, BORRANDO lo que hubiera
-make db-clone           # las dos cosas seguidas
-FOTOS=1 make db-clone   # además, las fotografías que la aplicación enseña
+make db-load            # los carga en local, BORRANDO lo que hubiera; levanta el stack si está parado
+make db-clone           # las dos cosas seguidas, levantando el stack si está parado
+FOTOS=app make db-clone  # además, las fotografías que la aplicación enseña
 FOTOS=todo make db-clone  # y también los másters de archivo (pesan)
 ```
 
 `db-load` pregunta antes de borrar lo que haya en local. `CONFIRM=yes` se salta la pregunta, para cuando
-se encadena con otra cosa: `make db-clone FOTOS=1 CONFIRM=yes`.
+se encadena con otra cosa: `make db-clone FOTOS=app CONFIRM=yes`.
 
 Viajan las filas, no el esquema: el esquema local sale de `supabase/migrations`, que es la fuente única.
 Las contraseñas tampoco viajan — en local todas las cuentas, incluidas las importadas, entran con

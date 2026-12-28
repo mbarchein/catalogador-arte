@@ -303,5 +303,5 @@ echo "contraseña password123."
 if [ ! -d "$volcado/obras" ]; then
   echo
   echo "Este volcado NO trae fotografías, así que las fichas se verán sin ellas."
-  echo "Para traerlas:  FOTOS=1 make db-clone   (FOTOS=todo incluye los másters)"
+  echo "Para traerlas:  make db-clone FOTOS=app   (FOTOS=todo incluye los másters)"
 fi

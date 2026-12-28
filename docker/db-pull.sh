@@ -25,6 +25,23 @@ if [ -f .env ]; then
   set +a
 fi
 
+# Checked before anything is fetched: a value with a typo would otherwise be found out
+# at the end, with the dump already made and the photographs missing.
+case "${FOTOS:-}" in
+  "" | app | todo) ;;
+  *)
+    cat >&2 <<AYUDA
+FOTOS=$FOTOS no es un valor válido. Usa uno de estos:
+
+  FOTOS=app    las fotos que enseña la aplicación (miniaturas y derivadas)
+  FOTOS=todo   además, los másters de archivo: de 8 a 35 MB cada uno
+
+Sin FOTOS se descargan solo los datos.
+AYUDA
+    exit 1
+    ;;
+esac
+
 if [ -z "${SUPABASE_DB_URL:-}" ]; then
   cat >&2 <<'AYUDA'
 Falta SUPABASE_DB_URL.
@@ -169,7 +186,7 @@ en_volcado 'psql "$PGURL" --csv -c "select id, email, created_at, coalesce(raw_u
 # They are in two places and weigh different orders of magnitude, so the
 # parameter has two levels:
 #
-#   FOTOS=1     what the application SHOWS: the thumbnail and derivative of each shot,
+#   FOTOS=app   what the application SHOWS: the thumbnail and derivative of each shot,
 #               in Supabase's «obras» bucket. A few hundred KB per shot.
 #   FOTOS=todo  also, the archive MASTERS, which are in B2 and range between 8
 #               and 35 MB each. It can be a good gigabyte.

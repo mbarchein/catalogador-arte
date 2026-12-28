@@ -25,6 +25,12 @@ AVISO_HOST := $(if $(DEV_HOST_ENV),Configurado para la red local: abre http://$(
 help: ## Lista de comandos
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
 	  | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-13s\033[0m %s\n", $$1, $$2}'
+	@echo
+	@echo "Fotografias en db-pull y db-clone:"
+	@echo "  (sin FOTOS)   solo los datos; las fichas se ven sin fotos"
+	@echo "  FOTOS=app     ademas, las fotos que ensena la aplicacion (cientos de KB por toma)"
+	@echo "  FOTOS=todo    ademas, los masters de archivo (8-35 MB por toma, puede pasar de 1 GB)"
+	@echo "  Ejemplo: make db-clone FOTOS=app"
 
 up: ## Levanta el stack local completo y siembra los usuarios
 	docker compose up -d
@@ -75,8 +81,8 @@ movil: ## Explica cómo abrir la app desde el móvil en la red local
 
 # A copy of production for working locally. The schema does NOT travel: it comes from the
 # migrations, which are the single source. What travels are the rows, and with
-# FOTOS=1 the photographs too (FOTOS=todo adds B2's masters).
-db-pull: ## Descarga los datos de produccion a volcados/ (FOTOS=1 o FOTOS=todo)
+# FOTOS=app the photographs too (FOTOS=todo adds B2's masters).
+db-pull: ## Descarga los datos de produccion a volcados/ (admite FOTOS, ver abajo)
 	FOTOS=$(FOTOS) bash docker/db-pull.sh
 
 db-load: ## Carga el ultimo volcado (VOLCADO=ruta, CONFIRM=yes). BORRA los datos locales
