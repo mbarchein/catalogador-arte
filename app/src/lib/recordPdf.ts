@@ -319,35 +319,10 @@ const COLUMN_GAP = 14
 /** Side of the QR in the header: at 108 pt any phone reads it at arm's length. */
 export const QR_SIDE = 108
 
-/**
- * The code's caption, below the code itself (RF-1003).
- *
- * It used to be at the foot of the sheet, with the rest of what the sheet says about itself, and that is why
- * it started by naming where the code was: «El código QR de la cabecera abre…». A
- * caption does not have to say which photo it belongs to, so on putting it where it belongs the
- * sentence's first half is superfluous.
- *
- * Smaller than the other notes —6 pt against 8— because it is not a note of the
- * record: it is an element's label, and it competes with the code, which is the only thing on
- * this sheet that cannot give up room. With its air above, so it does not look like
- * part of the code's drawing and does not eat the white margin the reader needs.
- */
-export const QR_CAPTION = 'Abre esta ficha en la aplicación, al día.'
-export const QR_CAPTION_SIZE = 6
-const QR_CAPTION_LEAD = 7.5
-/** The air between the code and its caption: the code itself carries no white margin. */
-const QR_CAPTION_PAD = 8
-/**
- * Height of the code's column: the code, its air and **one** caption line.
- *
- * One and not «as many as come out»: from this height comes the room left for the
- * photograph, and that is computed by `photoBoxSide`, which is a pure function and does not have the
- * typography's measurements at hand. So the caption fits in one line and there is a test that
- * measures it with the real typeface — if somebody lengthens it, it goes red there instead
- * of coming out treading on the heading's rule in a printed sheet.
- */
-const QR_CAPTION_LINES = 1
-const QR_BLOCK = QR_SIDE + QR_CAPTION_PAD + QR_CAPTION_LINES * QR_CAPTION_LEAD
+/** The white margin below the code: the image itself carries none, and a reader needs it. */
+const QR_PAD = 8
+/** Height of the code's column: what `photoBoxSide` takes off the photograph's room. */
+const QR_BLOCK = QR_SIDE + QR_PAD
 /** Height of a printed data line, and the air between two rows. */
 const LINE = 13
 const ROW_GAP = 4
@@ -510,26 +485,6 @@ export async function generateRecordPdf(
   // printed noise, and what is printed is printed forever.
   linkTo(doc, page, url, { x: qrX, y: qrBottom, width: QR_SIDE, height: QR_SIDE })
 
-  // The caption, below the code and centred under it. Trimmed to two lines because two
-  // lines is the height `photoBoxSide` has reserved: a third would go
-  // into the data band.
-  let captionY = qrBottom - QR_CAPTION_PAD - QR_CAPTION_SIZE
-  const captionBottom = qrBottom - QR_CAPTION_PAD - QR_CAPTION_LINES * QR_CAPTION_LEAD
-  for (const line of wrapLines(QR_CAPTION, normal, QR_CAPTION_SIZE, QR_SIDE).slice(
-    0,
-    QR_CAPTION_LINES,
-  )) {
-    const lineWidth = normal.widthOfTextAtSize(line, QR_CAPTION_SIZE)
-    page.drawText(line, {
-      x: qrX + (QR_SIDE - lineWidth) / 2,
-      y: captionY,
-      size: QR_CAPTION_SIZE,
-      font: normal,
-      color: GRAY,
-    })
-    captionY -= QR_CAPTION_LEAD
-  }
-
   y -= 12
   page.drawText(printableText(artwork.catalog_id), {
     x: margin, y, size: 24, font: bold, color: INK,
@@ -544,9 +499,9 @@ export async function generateRecordPdf(
     page.drawText(line, { x: margin, y, size: 13, font: italic, color: INK })
     y -= 16
   }
-  // The rule closes the band below whichever column reaches further down — and the
-  // code's column now reaches down to its caption, not to the code.
-  y = Math.min(y, captionBottom) - 4
+  // The rule closes the band below whichever column reaches further down, with the
+  // code's white margin kept clear.
+  y = Math.min(y, qrBottom - QR_PAD) - 4
   page.drawLine({
     start: { x: margin, y }, end: { x: width - margin, y },
     thickness: 0.8, color: GRAY,

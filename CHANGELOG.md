@@ -1,3 +1,11 @@
+## 28 de diciembre de 2026
+
+### Interfaz
+
+**La ficha en PDF, sin frase bajo el código QR**
+
+- Se quita «Abre esta ficha en la aplicación, al día.». El código sigue abriendo la ficha.
+
 ## 27 de diciembre de 2026
 
 ### Interfaz

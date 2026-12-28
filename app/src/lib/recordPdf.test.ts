@@ -7,7 +7,6 @@ import {
   PDFNumber,
   PDFRawStream,
   PDFString,
-  StandardFonts,
 } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
 import {
@@ -18,8 +17,6 @@ import {
   printableText,
   recordLines,
   recordUrl,
-  QR_CAPTION,
-  QR_CAPTION_SIZE,
   QR_SIDE,
   type RecordPhoto,
 } from './recordPdf'
@@ -566,51 +563,13 @@ describe('the arrangement of the sheet', () => {
 })
 
 /**
- * The code's caption and the link the code is (RF-202, RF-1003).
- *
- * The note explaining the code used to live at the foot of the sheet, and that is why it started by saying
- * where the code was —«El código QR de la cabecera abre…»—. Placed below the
- * code itself, that first half is superfluous: a caption does not say which photo it belongs to.
- *
- * And the code is also a link: on a computer there is no camera to point at it with.
+ * The code stands alone and is also a link (RF-202, RF-1003): on a computer there is
+ * no camera to point at it with.
  */
-describe('el pie del código y su enlace', () => {
-  it('el pie va debajo del código, con su aire, y no pisa la raya de la cabecera', async () => {
-    const { bytes } = await pdfOf(withPhoto)
-    const { qr } = splitImages(await imagePlacements(bytes))
-    const caption = await textPlacement(bytes, QR_CAPTION)
-    expect(caption).not.toBeNull()
-    // Below the code, and less than a centimetre away: it is its caption, not another note.
-    expect(caption!.y).toBeLessThan(qr!.y)
-    expect(qr!.y - caption!.y).toBeLessThan(20)
-  })
-
-  it('y centrado bajo el código, no alineado con el texto de la izquierda', async () => {
-    const { bytes } = await pdfOf(withPhoto)
-    const { qr } = splitImages(await imagePlacements(bytes))
-    const caption = await textPlacement(bytes, QR_CAPTION)
-    // It starts inside the code's column, not at the left margin.
-    expect(caption!.x).toBeGreaterThanOrEqual(qr!.x)
-    expect(caption!.x).toBeLessThan(qr!.x + QR_SIDE / 2)
-  })
-
-  /**
-   * One line, because one line is the room `photoBoxSide` reserves for it. If
-   * somebody lengthens the sentence, this goes red here instead of coming out treading on the
-   * heading's rule in an already printed sheet.
-   */
-  it('cabe en una línea del ancho del código, medido con la tipografía de verdad', async () => {
-    const doc = await PDFDocument.create()
-    const font = await doc.embedFont(StandardFonts.Helvetica)
-    expect(font.widthOfTextAtSize(printableText(QR_CAPTION), QR_CAPTION_SIZE)).toBeLessThanOrEqual(
-      QR_SIDE,
-    )
-  })
-
-  it('ya no dice dónde está el código, porque está al lado', async () => {
+describe('el código y su enlace', () => {
+  it('el código va solo, sin ninguna frase debajo (RF-1003)', async () => {
     const { prints } = await pdfOf(withPhoto)
-    expect(prints(QR_CAPTION)).toBe(true)
-    expect(prints('cabecera')).toBe(false)
+    expect(prints('Abre esta ficha')).toBe(false)
   })
 
   it('el código es un enlace a la ficha, del tamaño exacto del código', async () => {
