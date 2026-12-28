@@ -80,7 +80,7 @@ function Diagnostics() {
           }
         />
         {/* Named, not versioned: the masters' provider is decided by the Edge
-            function's configuration (B2 in production, MinIO in local) and the
+            function's configuration (B2 in production, a local S3 in local) and the
             client legitimately does not know which one answered. */}
         <DataRow label="Másters de archivo" value="S3 externo vía función sign-file" />
       </dl>

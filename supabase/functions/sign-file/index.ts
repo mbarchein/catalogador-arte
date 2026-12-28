@@ -1,6 +1,6 @@
 // "sign-file" Edge function: issues signed upload and download URLs for the
 // archive masters, which live outside Supabase (Backblaze B2 in production,
-// MinIO in the local stack — both through the S3 API).
+// a local S3 server in the local stack — both through the S3 API).
 //
 // It exists because the storage credentials must NOT travel in the client: the
 // same principle as RF-111. This is the only place, together with the

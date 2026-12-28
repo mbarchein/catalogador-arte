@@ -2,7 +2,7 @@
  * Bringing a file OUT of the external store and onto the device (RF-411, RF-420).
  *
  * The store is not Supabase: the master and the full-resolution corrected copy live in
- * an external S3 (B2 in production, MinIO locally) and are reached with a URL the
+ * an external S3 (B2 in production, a local S3 otherwise) and are reached with a URL the
  * `sign-file` function signs for a few minutes. Getting one is `images.ts`; what
  * happens with it afterwards is this module.
  *

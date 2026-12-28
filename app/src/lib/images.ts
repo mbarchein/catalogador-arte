@@ -552,7 +552,7 @@ export interface UploadResult {
  * Asks the Edge function for a signed URL for a file living outside Supabase. The
  * master does NOT go to Supabase Storage: at 2-8 MB minimum per shot, the free tier
  * would run out within weeks (ADR-002, update). It goes to an external S3 — B2 in
- * production, MinIO locally — whose credentials only the function knows, and the
+ * production, a local S3 otherwise — whose credentials only the function knows, and the
  * corrected copy of RF-420 goes to the same place, by this same signing path and not
  * by a new one.
  *

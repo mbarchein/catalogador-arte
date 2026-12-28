@@ -128,37 +128,29 @@ services:
   # to test the complete signing flow without depending on an external service.
   # A public port because the URLs are signed against the browser's host: the
   # master's PUT goes straight here, not through the gateway.
-  minio:
-    image: minio/minio:latest
-    command: server /data
+  # A folder served over the S3 API: each bucket is a directory of the volume, so
+  # creating it is a `mkdir` and no second container is needed. It replaced MinIO, whose
+  # images were withdrawn from Docker Hub and Quay. Pinned for that same reason.
+  masters:
+    image: versity/versitygw:v1.12.0
+    entrypoint: ["sh", "-c"]
+    command:
+      - mkdir -p /data/masters-local && exec versitygw --port :9000 --region local --cors-allow-origin '*' --health /health posix /data
     ports:
       - "${PUERTO_S3:-9100}:9000"
     environment:
-      MINIO_ROOT_USER: minio-local
-      MINIO_ROOT_PASSWORD: minio-local-secreto
+      ROOT_ACCESS_KEY: masters-local
+      ROOT_SECRET_KEY: masters-local-secreto
     volumes:
-      - minio_data:/data
+      - masters_data:/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9000/health"]
       interval: 4s
       timeout: 3s
       retries: 30
 
-  # It creates the masters' bucket on starting. Idempotent.
-  minio-init:
-    image: minio/mc:latest
-    depends_on:
-      minio:
-        condition: service_healthy
-    entrypoint: >
-      /bin/sh -c "
-      mc alias set local http://minio:9000 minio-local minio-local-secreto &&
-      mc mb --ignore-existing local/masters-local &&
-      echo 'bucket masters-local listo'"
-    restart: "no"
-
   # Edge function for signing, in the same runtime as the cloud (Deno). It signs against
-  # minio's PUBLIC endpoint: the signature covers the host, and whoever uses it is the
+  # the local S3's PUBLIC endpoint: the signature covers the host, and whoever uses it is the
   # browser, which does not resolve docker's internal names.
   functions:
     image: denoland/deno:alpine
@@ -174,8 +166,8 @@ services:
       S3_ENDPOINT: http://${DEV_HOST:-localhost}:${PUERTO_S3:-9100}
       S3_REGION: local
       S3_BUCKET_MASTERS: masters-local
-      S3_KEY_ID: minio-local
-      S3_KEY_SECRET: minio-local-secreto
+      S3_KEY_ID: masters-local
+      S3_KEY_SECRET: masters-local-secreto
 
   # WebSockets for the live views (ADR-005): the same service as in the
   # cloud. Delivery respects RLS — each client receives only rows it can read.
@@ -337,4 +329,4 @@ volumes:
   app_node_modules:
   checks_node_modules:
   storage_data:
-  minio_data:
+  masters_data:

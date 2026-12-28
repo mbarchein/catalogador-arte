@@ -23,7 +23,7 @@ no cabe en ningún tramo gratuito.
 | | Producción | En local | Dónde acaba el fichero |
 |---|---|---|---|
 | Miniatura y derivada (`_min.webp`, `_der.webp`) | Supabase Storage, bucket privado `obras` | Contenedor `storage` (`supabase/storage-api`), backend de fichero | Volumen `storage_data`, en `/var/lib/storage/stub/stub/obras/<ruta>/<uuid>` |
-| Máster (`_master.<ext>`) | Backblaze B2, bucket privado `…-masters-…` | Contenedor `minio`, que habla la misma API S3 | Volumen `minio_data`, bucket `masters-local` |
+| Máster (`_master.<ext>`) | Backblaze B2, bucket privado `…-masters-…` | Contenedor `masters` (versitygw), que habla la misma API S3 | Volumen `masters_data`, bucket `masters-local` |
 | Las rutas de los tres | Columnas `thumbnail_path`, `derivative_path` y `master_path` de `public.images` | Igual, en el Postgres local | Volumen `db_data` |
 
 ### Y cómo llega cada uno
@@ -42,13 +42,13 @@ en local y en la nube, con otras variables:
 |---|---|---|
 | `S3_ENDPOINT` | `https://s3.<región>.backblazeb2.com` | `http://<DEV_HOST>:9100` |
 | `S3_BUCKET_MASTERS` | el bucket de B2 | `masters-local` |
-| `S3_KEY_ID` / `S3_KEY_SECRET` | clave de Terraform, con escritura | `minio-local` / `minio-local-secreto` |
+| `S3_KEY_ID` / `S3_KEY_SECRET` | clave de Terraform, con escritura | `masters-local` / `masters-local-secreto` |
 
-El *endpoint* local es la IP de la máquina y no `minio:9000` a propósito: **la firma cubre el
+El *endpoint* local es la IP de la máquina y no `masters:9000` a propósito: **la firma cubre el
 anfitrión**, y quien la usa es el navegador del móvil, que no resuelve nombres internos de Docker.
 
 Aquí no hay registro de ninguna clase: el único índice de los másters es la columna `master_path` de la
-base. Por eso `db-load` los vuelca a minio con la CLI de AWS a pelo, mientras que las derivadas van por
+base. Por eso `db-load` los vuelca al almacén local con la CLI de AWS a pelo, mientras que las derivadas van por
 la API. La asimetría no es un descuido; es la diferencia entre un almacén con catálogo y uno sin él.
 
 ### Consecuencias al traer una copia de producción

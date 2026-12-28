@@ -275,13 +275,13 @@ fi
 
 if [ -d "$volcado/masters" ]; then
   # The same tool as in the download, and for the same reasons (see db-pull).
-  # minio acts as B2 here: the local signing function points at it.
-  echo "Subiendo los másters a minio…"
+  # `masters` acts as B2 here: the local signing function points at it.
+  echo "Subiendo los másters al almacén local…"
   docker run --rm --network host \
     --user "$(id -u):$(id -g)" \
     -e HOME=/tmp \
-    -e AWS_ACCESS_KEY_ID=minio-local \
-    -e AWS_SECRET_ACCESS_KEY=minio-local-secreto \
+    -e AWS_ACCESS_KEY_ID=masters-local \
+    -e AWS_SECRET_ACCESS_KEY=masters-local-secreto \
     -e AWS_DEFAULT_REGION=local \
     -v "$PWD/$volcado/masters:/entrada:ro" \
     amazon/aws-cli s3 sync /entrada s3://masters-local \
