@@ -256,13 +256,19 @@ services:
 
   app:
     image: node:22-alpine
-    working_dir: /app
-    command: sh -c "npm install && npm run dev -- --host"
+    working_dir: /repo/app
+    # `ci` and not `install`, which rewrites package-lock.json on every start.
+    command: sh -c "npm ci --no-audit --no-fund && npm run dev -- --host"
     depends_on:
       - gateway
     volumes:
-      - ./app:/app
-      - app_node_modules:/app/node_modules
+      # Laid out as in the repository, because the code imports from outside app/. And only
+      # those pieces, never the whole of it: Vite serves over the local network whatever is
+      # mounted here, and next to them are `volcados/`, `.env` and the Terraform variables.
+      - ./app:/repo/app
+      - ./supabase/functions:/repo/supabase/functions:ro
+      - ./CHANGELOG.md:/repo/CHANGELOG.md:ro
+      - app_node_modules:/repo/app/node_modules
     ports:
       - "${PUERTO_APP:-5173}:5173"
     environment:

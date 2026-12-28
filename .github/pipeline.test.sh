@@ -374,6 +374,32 @@ sys.exit(1 if fallos else 0)
 PY
 
 echo
+# ── The development container sees what the application imports ──
+#
+# The code imports from outside app/ and the container only mounted app/, so the page
+# came up with «Failed to resolve import» while every check, which mounts the whole
+# repository, stayed green. The whole repository is not the answer here: Vite serves over
+# the local network what is mounted, and that would include volcados/ and the secrets.
+echo "→ El contenedor de desarrollo ve lo que la aplicación importa"
+servicio_app=$(awk '/^  app:$/{a=1;next} a&&/^  [a-z#]/{exit} a' docker-compose.yml)
+fuera=$(find app/src \( -name '*.ts' -o -name '*.tsx' \) ! -name '*.test.*' -exec \
+  grep -hoE "['\"](\.\./){3,}(supabase/functions|CHANGELOG\.md)" {} + \
+  | grep -oE '(supabase/functions|CHANGELOG\.md)' | sort -u)
+[ -n "$fuera" ] || fallo "no se ha encontrado ningún import de fuera de app/: revisa este test"
+for ruta in $fuera; do
+  if grep -qF -- "- ./$ruta:/repo/$ruta:ro" <<< "$servicio_app"; then
+    ok "$ruta está montado"
+  else
+    fallo "la aplicación importa $ruta y el servicio «app» no lo monta"
+  fi
+done
+if grep -qE -- '- \.(/)?:' <<< "$servicio_app"; then
+  fallo "el servicio «app» monta el repositorio entero, con los volcados y los secretos"
+else
+  ok "no monta el repositorio entero"
+fi
+echo
+
 if [ "$fallos" -gt 0 ]; then
   echo "Tests del pipeline: $fallos fallo(s)" >&2
   exit 1
