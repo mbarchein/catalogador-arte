@@ -8,7 +8,8 @@
   guarda dentro de él.
 - Si no trae ninguna, **se avisa al elegirlo y se guarda igualmente**. En su lugar se lee «Sin vista
   previa» y no se puede editar.
-- Si la que trae es pequeña, también se avisa. El tamaño máximo sigue siendo de 60 MB.
+- Si la que trae es pequeña, también se avisa.
+- Cada foto puede pesar **hasta 250 MB**; antes, 60.
 
 **La ficha en PDF, sin frase bajo el código QR**
 

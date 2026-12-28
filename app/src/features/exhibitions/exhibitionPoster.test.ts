@@ -124,10 +124,10 @@ describe('lo que se rechaza antes de gastar datos móviles', () => {
     expect(posterFileRefusal(file('cartel.cr3', '', 1000))).toContain('JPEG o PNG')
   })
 
-  it('y lo que no cabe en el almacén, dicho en megabytes', () => {
-    const refusal = posterFileRefusal(file('cartel.jpg', 'image/jpeg', 70 * 1_048_576))
-    expect(refusal).toContain('70.0 MB')
-    expect(refusal).toContain('60 MB')
+  it('y lo que pasa del máximo, dicho en megabytes', () => {
+    const refusal = posterFileRefusal(file('cartel.jpg', 'image/jpeg', 260 * 1_048_576))
+    expect(refusal).toContain('260.0 MB')
+    expect(refusal).toContain('250 MB')
   })
 
   it('una foto normal de un cartel pasa', () => {

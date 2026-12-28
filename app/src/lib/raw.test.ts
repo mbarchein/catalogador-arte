@@ -88,7 +88,8 @@ describe('RF-422: reconocer un RAW por su nombre', () => {
   it('un RAW sin tipo pasa la validación, con el mismo límite de tamaño', () => {
     const file = (size: number) => ({ name: 'a.cr3', type: '', size }) as File
     expect(validateFile(file(35_000_000))).toBeNull()
-    expect(validateFile(file(MAX_BYTES + 1))).toContain('60 MB')
+    expect(validateFile(file(MAX_BYTES))).toBeNull()
+    expect(validateFile(file(MAX_BYTES + 1))).toContain('250 MB')
   })
 })
 
@@ -219,6 +220,26 @@ describe('RF-422: subir y volver a editar un RAW', () => {
     expect(shot.thumbnail.size).toBeGreaterThan(0)
     expect(shot.derivative.size).toBeGreaterThan(0)
     expect(drawn).toEqual(['NEF', 'Sin vista previa'])
+  })
+
+  it('si no cabe entero en la memoria, avisa y se guarda igualmente, con su fecha', async () => {
+    const file = rawFile('grande.arw', tiff(1), jpeg(6000, 4000))
+    // The head can be read and the whole file cannot, as when the memory runs out.
+    const head = file.slice.bind(file)
+    file.arrayBuffer = async () => Promise.reject(new DOMException('', 'NotReadableError'))
+    file.slice = (start, end) => head(start, Math.min(end ?? file.size, tiff(1).length))
+    const shot = await prepareShot(file)
+    expect(shot.master).toBe(file)
+    expect(shot.warning).toBe(rawUnreadableWarning('grande.arw'))
+    expect(shot.fileDate?.date).toBe('2024-03-14')
+  })
+
+  it('un fichero que no se puede leer en absoluto no se da por bueno', async () => {
+    const file = rawFile('roto.arw', tiff(1))
+    const unreadable = async () => Promise.reject(new DOMException('', 'NotReadableError'))
+    file.arrayBuffer = unreadable
+    file.slice = () => Object.assign(new Blob(), { arrayBuffer: unreadable })
+    await expect(prepareShot(file)).rejects.toThrow()
   })
 
   it('una vista previa que el navegador no abre es lo mismo que no tenerla', async () => {

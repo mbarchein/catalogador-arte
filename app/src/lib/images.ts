@@ -21,8 +21,11 @@ export const LEVELS = {
 // inside. Renaming it would orphan every uploaded file — the id is data.
 export const BUCKET = 'obras'
 
-/** 60 MB, the same cap as the bucket. */
-export const MAX_BYTES = 62_914_560
+/**
+ * 250 MB per original. It is NOT the cap of the Supabase bucket (60 MB): originals go to
+ * the external store, in parts, and only the two small derivatives go to the bucket.
+ */
+export const MAX_BYTES = 250 * 1_048_576
 
 export type ImageLevel = keyof typeof LEVELS
 
@@ -291,7 +294,7 @@ export function validateFile(file: File): string | null {
   }
   if (file.size > MAX_BYTES) {
     const mb = (file.size / 1_048_576).toFixed(1)
-    return `«${file.name}» pesa ${mb} MB y el máximo es 60 MB.`
+    return `«${file.name}» pesa ${mb} MB y el máximo es ${MAX_BYTES / 1_048_576} MB.`
   }
   return null
 }
@@ -410,6 +413,9 @@ export async function prepareShot(file: File): Promise<PreparedShot> {
   }
 }
 
+/** What is read of a RAW too large to be held whole: its metadata comes first. */
+const RAW_HEAD_BYTES = 262_144
+
 /** Said when a RAW is stored without anybody being able to see it here. */
 export function rawUnreadableWarning(name: string): string {
   return `«${name}» no trae vista previa: se guardará el original, pero aquí no se verá.`
@@ -442,8 +448,12 @@ export function workingPhotograph(shot: Pick<PreparedShot, 'master' | 'pixels'>)
  * gap— and the warning says so before anything is uploaded.
  */
 async function prepareRawShot(file: File): Promise<PreparedShot> {
-  // A file that cannot even be read still throws: there would be nothing to store.
-  const { photographs, taken } = await readRaw(file)
+  // Reading a very large RAW whole can exhaust the memory of the device. Its head is then
+  // enough for the date, and it is stored like one without a preview. A file that cannot
+  // be read at all still throws: there would be nothing to store.
+  const { photographs, taken } = await readRaw(file).catch(() =>
+    readRaw(file.slice(0, RAW_HEAD_BYTES)),
+  )
   const developed = await firstDecodable(photographs, (photograph) =>
     createImageBitmap(photograph, { imageOrientation: 'from-image' }),
   )

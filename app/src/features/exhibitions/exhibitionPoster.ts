@@ -86,8 +86,8 @@ export function hasPoster(row: Pick<Exhibition, 'poster_thumbnail_path'>): boole
 /**
  * Por qué este fichero no puede ser un cartel, o null cuando puede.
  *
- * Es `validateFile` de las fotografías —una imagen, y por debajo del límite del
- * bucket— y no una segunda lista de formatos: el cartel se pinta con el mismo `<img>`
+ * Es `validateFile` de las fotografías —una imagen, y por debajo del mismo
+ * máximo— y no una segunda lista de formatos: el cartel se pinta con el mismo `<img>`
  * y se genera con el mismo `canvas`, así que lo que valga para una foto de obra vale
  * aquí. Se comprueba ANTES de empezar a subir, que sobre datos móviles es el punto.
  */

@@ -299,9 +299,9 @@ describe('validateFile', () => {
   it('rejects what exceeds the cap and says how much it weighs', () => {
     const error = validateFile(file('escaneo.tif', 'image/tiff', MAX_BYTES + 1))
     expect(error).toContain('escaneo.tif')
-    // Saying "weighs 60.0 MB and the maximum is 60 MB" is more useful than
+    // Saying "weighs 250.0 MB and the maximum is 250 MB" is more useful than
     // "file too big": one knows how much to trim.
-    expect(error).toMatch(/MB/)
+    expect(error).toContain('el máximo es 250 MB')
   })
 
   it('accepts exactly the limit size', () => {
