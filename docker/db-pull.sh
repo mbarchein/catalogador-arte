@@ -207,7 +207,6 @@ espejo() { # $1 endpoint  $2 clave  $3 secreto  $4 región  $5 bucket  $6 carpet
   mkdir -p "$destino/$6"
   docker run --rm \
     --user "$(id -u):$(id -g)" \
-    -e RCLONE_CONFIG=/tmp/rclone.conf \
     -e RCLONE_CONFIG_S3_TYPE=s3 \
     -e RCLONE_CONFIG_S3_PROVIDER=Other \
     -e RCLONE_CONFIG_S3_LIST_VERSION=2 \
@@ -216,7 +215,8 @@ espejo() { # $1 endpoint  $2 clave  $3 secreto  $4 región  $5 bucket  $6 carpet
     -e RCLONE_CONFIG_S3_SECRET_ACCESS_KEY="$3" \
     -e RCLONE_CONFIG_S3_REGION="$4" \
     -v "$PWD/$destino/$6:/salida" \
-    rclone/rclone:1.76.1 copy "s3:$5" /salida --verbose
+    rclone/rclone:1.76.1 copy "s3:$5" /salida \
+      --config "" --stats 5s --stats-one-line --stats-log-level NOTICE
 }
 
 if [ -n "${FOTOS:-}" ]; then

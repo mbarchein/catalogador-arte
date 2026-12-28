@@ -279,7 +279,6 @@ if [ -d "$volcado/masters" ]; then
   echo "Subiendo los másters al almacén local…"
   docker run --rm --network host \
     --user "$(id -u):$(id -g)" \
-    -e RCLONE_CONFIG=/tmp/rclone.conf \
     -e RCLONE_CONFIG_S3_TYPE=s3 \
     -e RCLONE_CONFIG_S3_PROVIDER=Other \
     -e RCLONE_CONFIG_S3_LIST_VERSION=2 \
@@ -289,7 +288,8 @@ if [ -d "$volcado/masters" ]; then
     -e RCLONE_CONFIG_S3_SECRET_ACCESS_KEY=masters-local-secreto \
     -e RCLONE_CONFIG_S3_REGION=local \
     -v "$PWD/$volcado/masters:/entrada:ro" \
-    rclone/rclone:1.76.1 copy /entrada s3:masters-local --verbose
+    rclone/rclone:1.76.1 copy /entrada s3:masters-local \
+      --config "" --stats 5s --stats-one-line --stats-log-level NOTICE
 fi
 
 echo
