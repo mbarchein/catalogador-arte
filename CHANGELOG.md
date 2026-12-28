@@ -23,6 +23,13 @@
   todas las que se conozcan.
 - La ven también las cuentas de consulta. No sale en los PDF.
 
+**Reverso verificado físicamente**
+
+- Una marca nueva en el estado del proceso, para las obras enmarcadas que se han desmontado en busca de
+  más anotaciones. Al ponerla se puede escribir **lo que se encontró**.
+- Al completar la fase 1 de una obra enmarcada, **pregunta si se ha desmontado**. Se puede contestar
+  «Todavía no» y seguir.
+
 **Más detalle en la enmarcación**
 
 - Los valores son ahora: sin marco, marco madera, marco aluminio, frontal metacrilato, frontal vidrio,

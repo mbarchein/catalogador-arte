@@ -71,6 +71,8 @@ const FIELD_LABEL: Readonly<Record<string, string>> = {
   width_cm: 'el ancho',
   depth_cm: 'la profundidad',
   measurements_verified: 'si las medidas están verificadas',
+  back_verified: 'si el reverso está verificado',
+  back_notes: 'las anotaciones del reverso',
   signed: 'si está firmada',
   signature_description: 'la descripción de la firma',
   dated_on_artwork: 'la fecha escrita en la obra',

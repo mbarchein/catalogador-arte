@@ -21,7 +21,7 @@ const FIELDS = `
   framing_elements, framing_other, framing_type,
   wall_label, wall_label_notes, artist_valuations,
   physical_place_id, existence_status,
-  photographed, measurements_verified, inventory_phase_completed, documentation_phase_completed,
+  photographed, measurements_verified, back_verified, back_notes, inventory_phase_completed, documentation_phase_completed,
   catalog_record_complete, inventory_process_notes,
   updated_at, basic_updated_at, updated_by, active
 `

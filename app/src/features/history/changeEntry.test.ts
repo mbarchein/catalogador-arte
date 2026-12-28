@@ -42,6 +42,8 @@ function fila(over: Partial<ChangeLogRow> = {}): ChangeLogRow {
 describe('el nombre de un campo en español (RF-1503)', () => {
   it('traduce lo que la usuaria llama a la cosa, no el nombre de la columna', () => {
     expect(fieldLabel('height_cm')).toBe('el alto')
+    expect(fieldLabel('back_verified')).toBe('si el reverso está verificado') // RF-225
+    expect(fieldLabel('back_notes')).toBe('las anotaciones del reverso')
     expect(fieldLabel('attributed_title')).toBe('si el título es del artista')
     expect(fieldLabel('color_temperature')).toBe('la temperatura del color')
   })

@@ -320,6 +320,8 @@ function artwork(seed, fund, prefix, index) {
     documentation_status: 'UNREVIEWED',
     photographed: true,
     measurements_verified: !seed.fresh,
+    back_verified: false,
+    back_notes: '',
     inventory_phase_completed: !seed.fresh,
     documentation_phase_completed: Boolean(seed.complete),
     catalog_record_complete: Boolean(seed.complete),

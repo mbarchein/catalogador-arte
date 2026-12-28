@@ -808,6 +808,10 @@ export interface Artwork {
   existence_status: ExistenceStatusValue
   photographed: boolean
   measurements_verified: boolean
+  /** The framed artwork was taken apart to look at its back (RF-225). */
+  back_verified: boolean
+  /** What was found there. Empty with the mark set means there was nothing. */
+  back_notes: string
   inventory_phase_completed: boolean
   documentation_phase_completed: boolean
   catalog_record_complete: boolean

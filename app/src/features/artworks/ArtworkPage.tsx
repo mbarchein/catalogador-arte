@@ -13,6 +13,7 @@ import { Layout } from '../../components/Layout'
 import { NoteRow } from '../documentary/NoteText'
 import { ConservationFields, conservationColumns } from './ConservationFields'
 import { FramingFields } from './FramingFields'
+import { BackVerificationFields, PhaseOneToggle, backColumns, showsBack } from './BackVerification'
 import { WallLabelFields, wallLabelColumns } from './WallLabelFields'
 import { ArtistValuationFields } from './ArtistValuationFields'
 import { WhenNearby } from '../../components/WhenNearby'
@@ -560,6 +561,15 @@ export function ArtworkPage() {
           <dl className="divide-y divide-stone-100">
             <DataRow label="Fotografiada" value={artwork.photographed ? 'Sí' : 'No'} />
             <DataRow label="Medidas verificadas" value={artwork.measurements_verified ? 'Sí' : 'No'} />
+            {showsBack(artwork) && (
+              <DataRow label="Reverso verificado" value={artwork.back_verified ? 'Sí' : 'No'} />
+            )}
+            {artwork.back_verified && (
+              <NoteRow
+                label="Anotaciones del reverso"
+                value={artwork.back_notes || 'Sin anotaciones'}
+              />
+            )}
             <DataRow
               label="Ficha publicable"
               value={artwork.catalog_record_complete ? 'Sí' : 'No'}
@@ -1235,6 +1245,7 @@ function EditForm({
         existence_status: data.existence_status,
         physical_place_id: data.physical_place_id,
         measurements_verified: data.measurements_verified,
+        ...backColumns(data),
         inventory_phase_completed: data.inventory_phase_completed,
         documentation_phase_completed: data.documentation_phase_completed,
         catalog_record_complete: data.catalog_record_complete,
@@ -1470,11 +1481,14 @@ function EditForm({
           active={data.measurements_verified}
           onChange={(v) => set('measurements_verified', v)}
         />
-        <Toggle
-          label="Fase 1 completada"
-          help="Toma de datos con la obra delante."
-          active={data.inventory_phase_completed}
-          onChange={(v) => set('inventory_phase_completed', v)}
+        {/* RF-225 */}
+        <BackVerificationFields
+          data={data}
+          onChange={(patch) => setData((d) => ({ ...d, ...patch }))}
+        />
+        <PhaseOneToggle
+          data={data}
+          onChange={(patch) => setData((d) => ({ ...d, ...patch }))}
         />
         <Toggle
           label="Fase 2 completada"

@@ -41,6 +41,13 @@ const ORDER = Object.keys(FRAMING_ELEMENT_LABEL) as FramingElementValue[]
 export const hasNoFrame = (data: Pick<FramingColumns, 'framing_elements'>) =>
   data.framing_elements.includes('NO_FRAME')
 
+/** Somebody has noted a framing: an element of it or its condition. Unreviewed is not a frame. */
+export const hasFrame = (
+  data: Pick<FramingData, 'framing_elements' | 'frame_conservation_status'>,
+): boolean =>
+  !hasNoFrame(data) &&
+  (data.framing_elements.length > 0 || data.frame_conservation_status !== 'UNREVIEWED')
+
 /** The framing's condition as it is read: with no frame there is none to state. */
 export function frameConservationText(
   data: Pick<FramingData, 'framing_elements' | 'frame_conservation_status'>,
