@@ -11,6 +11,11 @@
 - Si la que trae es pequeña, también se avisa.
 - Cada foto puede pesar **hasta 250 MB**; antes, 60.
 
+**La nota de una obra en una exposición se puede corregir**
+
+- En el historial expositivo de la obra, al editar, cada exposición tiene un botón **«Editar»** para
+  cambiar la nota y el número de catálogo.
+
 **La ficha en PDF, sin frase bajo el código QR**
 
 - Se quita «Abre esta ficha en la aplicación, al día.». El código sigue abriendo la ficha.

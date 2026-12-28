@@ -20,6 +20,7 @@ import {
 } from './exhibitionHistory'
 import { ExhibitionPicker } from './ExhibitionPicker'
 import { addBlockedReason, participatingExhibitionIds, retireConfirmText } from './participationEdits'
+import { ParticipationSheet } from './ParticipationSheet'
 import { ResearchStatusPicker } from './ResearchStatusPicker'
 import { useParticipationActions } from './useParticipations'
 
@@ -36,7 +37,7 @@ import { useParticipationActions } from './useParticipations'
  * Everything that decides — the order, the line, the venue, the character of the
  * show, what an empty block says — is pure and lives in `exhibitionHistory.ts`
  * and in the foundations shared by the five blocks. What is left here is the
- * layout and the two writes.
+ * layout and the writes.
  *
  * **The state of the research is not read here.** It arrives as a prop, out of
  * the ONE query `useArtworkDocumentary` makes for the whole record: five blocks
@@ -129,6 +130,11 @@ export function ExhibitionHistorySection({
             row={row}
             canEdit={canWrite}
             saving={actions.saving}
+            onUpdate={async (catalogueNumber, note) => {
+              const failure = await actions.update(row.id, catalogueNumber, note)
+              if (failure === null) await reload()
+              return failure
+            }}
             onRetire={async () => {
               const failure = await actions.retire(row.id)
               if (failure === null) await reload()
@@ -153,14 +159,17 @@ function ParticipationItem({
   row,
   canEdit,
   saving,
+  onUpdate,
   onRetire,
 }: {
   row: ParticipationRow
   canEdit: boolean
   saving: boolean
+  onUpdate: (catalogueNumber: string, note: string) => Promise<string | null>
   onRetire: () => Promise<string | null>
 }) {
   const [confirming, setConfirming] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const exhibition = row.exhibition
   const { dates, title, venue } = exhibitionCitationParts(row)
@@ -253,17 +262,35 @@ function ParticipationItem({
             </div>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setFailure(null)
-              setConfirming(true)
-            }}
-            className="mt-1 text-xs text-stone-600 underline"
-          >
-            Retirar del historial
-          </button>
+          <div className="mt-1 flex gap-4">
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="min-h-touch text-xs text-stone-600 underline"
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFailure(null)
+                setConfirming(true)
+              }}
+              className="min-h-touch text-xs text-stone-600 underline"
+            >
+              Retirar del historial
+            </button>
+          </div>
         ))}
+
+      {canEdit && editing && (
+        <ParticipationSheet
+          row={row}
+          saving={saving}
+          onSave={onUpdate}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </li>
   )
 }

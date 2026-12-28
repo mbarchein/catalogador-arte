@@ -1,6 +1,6 @@
 /**
- * The two accesses to the database the exhibition history needs beyond reading
- * itself: the shows it can be linked to, and the two writes over the bridge row.
+ * The accesses to the database the exhibition history needs beyond reading
+ * itself: the shows it can be linked to, and the writes over the bridge row.
  *
  * The history itself is read by `useArtworkExhibitions` (see `useDocumentary.ts`),
  * which is shared by the five blocks. What is here is only what this block adds,
@@ -103,6 +103,11 @@ export interface ParticipationActions {
    */
   add: (exhibitionId: string, catalogueNumber: string, note: string) => Promise<string | null>
   /**
+   * Corrects the number and the note (RF-501, RF-513). A plain update and not the RPC:
+   * the RPC keeps what is stored when a blank arrives, and here blank means blank.
+   */
+  update: (participationId: string, catalogueNumber: string, note: string) => Promise<string | null>
+  /**
    * Retires the participation (RF-901). Never a delete: there is no DELETE
    * privilege on this table and there is not going to be one.
    */
@@ -110,9 +115,9 @@ export interface ParticipationActions {
 }
 
 /**
- * The two writes of the block.
+ * The three writes of the block.
  *
- * Neither reloads anything by itself, on purpose: the rows belong to
+ * None reloads anything by itself, on purpose: the rows belong to
  * `useArtworkExhibitions` and the count belongs to the heading, so the section
  * awaits the answer and calls its own `reload()`. A hook that refreshed a list it
  * does not own would refresh it at the wrong moment — before the count that the
@@ -134,6 +139,22 @@ export function useParticipationActions(catalogId: string): ParticipationActions
     [catalogId],
   )
 
+  const update = useCallback(
+    async (participationId: string, catalogueNumber: string, note: string) => {
+      setSaving(true)
+      const { data, error } = await supabase
+        .from('artwork_exhibitions')
+        .update({ catalogue_number: catalogueNumber.trim(), note: note.trim() })
+        .eq('id', participationId)
+        // Without it, an update that matches nothing answers with no error.
+        .select('id')
+      setSaving(false)
+      if (error) return error.message
+      return (data ?? []).length === 0 ? 'no tienes permiso o la participación ya no existe.' : null
+    },
+    [],
+  )
+
   const retire = useCallback(async (participationId: string) => {
     setSaving(true)
     const { error } = await supabase
@@ -144,5 +165,5 @@ export function useParticipationActions(catalogId: string): ParticipationActions
     return error ? error.message : null
   }, [])
 
-  return { saving, add, retire }
+  return { saving, add, update, retire }
 }

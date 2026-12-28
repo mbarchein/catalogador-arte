@@ -178,7 +178,7 @@ proyecto (apartado 1) y que hasta el 4 de agosto de 2026 no existía en absoluto
 
 | Id | Requisito |
 |---|---|
-| RF-501 | La participación de una obra en una exposición se registra en la tabla puente Obra_Exposicion, con `nota_obra_en_expo` para el número histórico en catálogo y las circunstancias de esa participación concreta. **Revisado por RF-513**: el número de catálogo sale de la nota y pasa a columna propia. |
+| RF-501 | La participación de una obra en una exposición se registra en la tabla puente Obra_Exposicion, con `nota_obra_en_expo` para el número histórico en catálogo y las circunstancias de esa participación concreta. La nota y el número se corrigen desde el historial expositivo de la obra. **Revisado por RF-513**: el número de catálogo sale de la nota y pasa a columna propia. |
 | RF-502 | El historial expositivo se presenta en orden cronológico ascendente con el formato `[año], [fecha_inicio–fecha_fin], [titulo_exposicion en cursiva], [institucion], [lugar]`, idéntico en la ficha de obra y en el listado de exposiciones. |
 | RF-503 | El catálogo de una exposición no tiene tabla propia: se da de alta en Bibliografía y se enlaza desde `referencia_catalogo` de la exposición. |
 | RF-504 | La cita de una obra en una referencia se registra en Obra_Bibliografia, manteniendo `paginas` como campo estructurado independiente de `notas`, por ser dato citable de forma exacta. |
