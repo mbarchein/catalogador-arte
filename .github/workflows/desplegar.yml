@@ -123,7 +123,7 @@ jobs:
       datos: ${{ steps.filtro.outputs.datos }}
       app: ${{ steps.filtro.outputs.app }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Full history: the action compares against the branch's previous tip,
           # which with the default depth of 1 is not in the clone. If it does not
@@ -147,7 +147,7 @@ jobs:
     if: needs.cambios.outputs.datos == 'true' || needs.cambios.outputs.app == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # First and with no dependencies: the pipeline's own invariants, which are
       # what prevents publishing a frontend against an unmigrated schema. If this
@@ -155,7 +155,7 @@ jobs:
       - name: Tests del pipeline de despliegue
         run: ./.github/pipeline.test.sh
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
@@ -235,10 +235,10 @@ jobs:
     if: needs.verificar.result == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # A pinned version, not «latest»: the reason is in the file's header.
-      - uses: supabase/setup-cli@v3
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
         with:
           version: 2.111.0
 
@@ -305,11 +305,11 @@ jobs:
     if: needs.verificar.result == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # The same version as «migrar», and for the same reason: both jobs speak
       # with the same management API, so one's breakdown is the other's.
-      - uses: supabase/setup-cli@v3
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
         with:
           version: 2.111.0
 
@@ -351,9 +351,9 @@ jobs:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
