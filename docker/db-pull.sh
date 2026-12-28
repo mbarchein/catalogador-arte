@@ -194,26 +194,29 @@ en_volcado 'psql "$PGURL" --csv -c "select id, email, created_at, coalesce(raw_u
 # The whole bucket is copied and not only what the imported rows cite: an
 # orphan file in the bucket is exactly the class of thing one comes to
 # investigate with a local copy in front.
-# With the AWS CLI and not with mc, for two reasons that are discovered on using it: Supabase's
-# S3 endpoint carries a path (…/storage/v1/s3) and mc only accepts
-# scheme://host[:port]; and this way the credentials go through environment variables, with no
-# mounted configuration file that the container leaves written as root and
-# that afterwards there is no way of deleting from the host.
+# With rclone, and its remote described in environment variables: with no mounted
+# configuration file that the container leaves written as root and that afterwards there
+# is no way of deleting from the host.
+#
+# `copy` and never `sync`: it deletes nothing at the destination. `LIST_VERSION` 2 is
+# the listing Supabase and B2 document, and rclone does not choose it for «Other».
 #
 # --user with the uid of whoever calls, for the same reason: what is downloaded has to end up
-# owned by its owner and not by root, or `volcados/` becomes undeletable. HOME
-# points at /tmp because the image wants somewhere to write even if there is
-# nothing to store.
+# owned by its owner and not by root, or `volcados/` becomes undeletable.
 espejo() { # $1 endpoint  $2 clave  $3 secreto  $4 región  $5 bucket  $6 carpeta
   mkdir -p "$destino/$6"
   docker run --rm \
     --user "$(id -u):$(id -g)" \
-    -e HOME=/tmp \
-    -e AWS_ACCESS_KEY_ID="$2" \
-    -e AWS_SECRET_ACCESS_KEY="$3" \
-    -e AWS_DEFAULT_REGION="$4" \
+    -e RCLONE_CONFIG=/tmp/rclone.conf \
+    -e RCLONE_CONFIG_S3_TYPE=s3 \
+    -e RCLONE_CONFIG_S3_PROVIDER=Other \
+    -e RCLONE_CONFIG_S3_LIST_VERSION=2 \
+    -e RCLONE_CONFIG_S3_ENDPOINT="$1" \
+    -e RCLONE_CONFIG_S3_ACCESS_KEY_ID="$2" \
+    -e RCLONE_CONFIG_S3_SECRET_ACCESS_KEY="$3" \
+    -e RCLONE_CONFIG_S3_REGION="$4" \
     -v "$PWD/$destino/$6:/salida" \
-    amazon/aws-cli s3 sync "s3://$5" /salida --endpoint-url "$1" --no-progress
+    rclone/rclone:1.76.1 copy "s3:$5" /salida --verbose
 }
 
 if [ -n "${FOTOS:-}" ]; then

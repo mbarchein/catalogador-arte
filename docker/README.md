@@ -48,7 +48,7 @@ El *endpoint* local es la IP de la máquina y no `masters:9000` a propósito: **
 anfitrión**, y quien la usa es el navegador del móvil, que no resuelve nombres internos de Docker.
 
 Aquí no hay registro de ninguna clase: el único índice de los másters es la columna `master_path` de la
-base. Por eso `db-load` los vuelca al almacén local con la CLI de AWS a pelo, mientras que las derivadas van por
+base. Por eso `db-load` los vuelca al almacén local con rclone a pelo, mientras que las derivadas van por
 la API. La asimetría no es un descuido; es la diferencia entre un almacén con catálogo y uno sin él.
 
 ### Consecuencias al traer una copia de producción

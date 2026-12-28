@@ -279,13 +279,17 @@ if [ -d "$volcado/masters" ]; then
   echo "Subiendo los másters al almacén local…"
   docker run --rm --network host \
     --user "$(id -u):$(id -g)" \
-    -e HOME=/tmp \
-    -e AWS_ACCESS_KEY_ID=masters-local \
-    -e AWS_SECRET_ACCESS_KEY=masters-local-secreto \
-    -e AWS_DEFAULT_REGION=local \
+    -e RCLONE_CONFIG=/tmp/rclone.conf \
+    -e RCLONE_CONFIG_S3_TYPE=s3 \
+    -e RCLONE_CONFIG_S3_PROVIDER=Other \
+    -e RCLONE_CONFIG_S3_LIST_VERSION=2 \
+    -e RCLONE_CONFIG_S3_NO_CHECK_BUCKET=true \
+    -e RCLONE_CONFIG_S3_ENDPOINT="http://localhost:${PUERTO_S3:-9100}" \
+    -e RCLONE_CONFIG_S3_ACCESS_KEY_ID=masters-local \
+    -e RCLONE_CONFIG_S3_SECRET_ACCESS_KEY=masters-local-secreto \
+    -e RCLONE_CONFIG_S3_REGION=local \
     -v "$PWD/$volcado/masters:/entrada:ro" \
-    amazon/aws-cli s3 sync /entrada s3://masters-local \
-      --endpoint-url "http://localhost:${PUERTO_S3:-9100}" --no-progress
+    rclone/rclone:1.76.1 copy /entrada s3:masters-local --verbose
 fi
 
 echo
