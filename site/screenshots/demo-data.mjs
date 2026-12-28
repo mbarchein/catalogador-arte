@@ -309,6 +309,8 @@ function artwork(seed, fund, prefix, index) {
     framing_elements: [],
     framing_other: '',
     framing_type: 'UNREVIEWED',
+    wall_label: false,
+    wall_label_notes: '',
     physical_place_id: seed.place,
     existence_status: seed.existence ?? 'PRESERVED',
     provenance_status: 'UNREVIEWED',

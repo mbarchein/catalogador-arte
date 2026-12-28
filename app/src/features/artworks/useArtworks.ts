@@ -19,6 +19,7 @@ const FIELDS = `
   signed, signature_description, dated_on_artwork,
   conservation_status, conservation_notes, frame_conservation_status, frame_conservation_notes,
   framing_elements, framing_other, framing_type,
+  wall_label, wall_label_notes,
   physical_place_id, existence_status,
   photographed, measurements_verified, inventory_phase_completed, documentation_phase_completed,
   catalog_record_complete, inventory_process_notes,

@@ -1135,9 +1135,10 @@ describe('qué parámetros ofrece cada tipo de toma (RF-414, §3.1)', () => {
     expect([...TODOS].sort()).toEqual(Object.keys(COLOR_RANGES).sort())
   })
 
-  it('el blanco y negro solo en el reverso y en el detalle de firma', () => {
+  it('el blanco y negro solo en el reverso, la firma y la cartela (RF-223)', () => {
     expect(colorParamsForShotType('BACK').gray).toEqual({ offered: true, reason: null })
     expect(colorParamsForShotType('SIGNATURE_DETAIL').gray.offered).toBe(true)
+    expect(colorParamsForShotType('WALL_LABEL').gray.offered).toBe(true)
     const general = colorParamsForShotType('GENERAL')
     expect(general.gray.offered).toBe(false)
     expect(general.gray.reason).toMatch(/reverso/)
@@ -1165,7 +1166,7 @@ describe('qué parámetros ofrece cada tipo de toma (RF-414, §3.1)', () => {
   })
 
   it('ningún parámetro se queda sin sitio, sea el tipo de toma el que sea', () => {
-    for (const shotType of ['GENERAL', 'BACK', 'SIGNATURE_DETAIL', 'DAMAGE_DETAIL', 'FRAME', 'OTHER'] as const) {
+    for (const shotType of ['GENERAL', 'BACK', 'SIGNATURE_DETAIL', 'DAMAGE_DETAIL', 'FRAME', 'WALL_LABEL', 'OTHER'] as const) {
       const params = colorParamsForShotType(shotType)
       const all = [...params.offered, ...params.disabled.map((entry) => entry.param)]
       expect([...all].sort()).toEqual([...TODOS].sort())

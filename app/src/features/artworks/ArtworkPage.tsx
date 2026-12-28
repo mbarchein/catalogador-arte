@@ -13,6 +13,7 @@ import { Layout } from '../../components/Layout'
 import { NoteRow } from '../documentary/NoteText'
 import { ConservationFields, conservationColumns } from './ConservationFields'
 import { FramingFields } from './FramingFields'
+import { WallLabelFields, wallLabelColumns } from './WallLabelFields'
 import { WhenNearby } from '../../components/WhenNearby'
 import { supabase } from '../../lib/supabase'
 import { displayDate } from '../../lib/dates'
@@ -455,6 +456,17 @@ export function ArtworkPage() {
             />
             <DataRow label="Fecha en la obra" value={TRI_STATE_LABEL[artwork.dated_on_artwork]} />
             <DataRow label="Título" value={ATTRIBUTED_TITLE_LABEL[artwork.attributed_title]} />
+          </dl>
+        </section>
+
+        {/* RF-223. Not ticked is not «no»: nobody has said that it has none. */}
+        <section className="card mb-3">
+          <h2 className="mb-2 font-medium">Cartela</h2>
+          <dl className="divide-y divide-stone-100">
+            <DataRow label="Tiene cartela" value={artwork.wall_label ? 'Sí' : 'No consta'} />
+            {artwork.wall_label_notes !== '' && (
+              <NoteRow label="Observaciones" value={artwork.wall_label_notes} />
+            )}
           </dl>
         </section>
 
@@ -1184,6 +1196,7 @@ function EditForm({
         dated_on_artwork: data.dated_on_artwork,
         ...conservationColumns(data),
         ...framingColumns(data),
+        ...wallLabelColumns(data),
         existence_status: data.existence_status,
         physical_place_id: data.physical_place_id,
         measurements_verified: data.measurements_verified,
@@ -1380,6 +1393,8 @@ function EditForm({
           onChange={(v) => set('dated_on_artwork', v)}
         />
       </FieldGroup>
+
+      <WallLabelFields data={data} onChange={(patch) => setData((d) => ({ ...d, ...patch }))} />
 
       <FieldGroup title="Conservación y localización">
         <ConservationFields

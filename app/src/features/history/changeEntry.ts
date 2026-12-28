@@ -89,6 +89,8 @@ const FIELD_LABEL: Readonly<Record<string, string>> = {
   framing_elements: 'la enmarcación',
   framing_other: 'la enmarcación',
   framing_type: 'el tipo de enmarcación',
+  wall_label: 'si tiene cartela',
+  wall_label_notes: 'las observaciones de la cartela',
   existence_status: 'si la obra existe',
   physical_place_id: 'la ubicación',
   physical_location: 'la ubicación',

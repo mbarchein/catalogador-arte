@@ -35,8 +35,10 @@ const KEY = 'catalogador.artworks-mirror'
  *
  * And to 4 when the framing got its own condition and its elements (RF-219, RF-222): a row without those columns
  * would reach the record as `undefined`, where the type promises a string.
+ *
+ * And to 5 for the same reason, with the label (RF-223).
  */
-const VERSION = 4
+const VERSION = 5
 
 /** Name of the service worker cache holding the image bytes. */
 export const IMAGE_CACHE = 'imagenes-obras'

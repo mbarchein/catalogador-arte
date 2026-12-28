@@ -11,6 +11,12 @@
 - Si la que trae es pequeña, también se avisa.
 - Cada foto puede pesar **hasta 250 MB**; antes, 60.
 
+**La cartela de la obra**
+
+- La ficha tiene un grupo nuevo, **«Cartela»**: se marca si la obra la tiene y, entonces, se pueden
+  escribir observaciones.
+- Al clasificar una foto hay un tipo más: **«Cartela»**.
+
 **Más detalle en la enmarcación**
 
 - Los valores son ahora: sin marco, marco madera, marco aluminio, frontal metacrilato, frontal vidrio,

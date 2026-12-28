@@ -984,7 +984,7 @@ const TONAL_PARAMS: readonly ColorParam[] = ['blackPoint', 'whitePoint', 'gamma'
  * Two rules, and both come from the same place: in a photograph of a detail the colour
  * is not the light of the room, it is the datum.
  *
- *  - **Black and white only on the back and on the signature detail**, where what
+ *  - **Black and white only on the back, the signature detail and the label**, where what
  *    matters is reading a stamp or a stroke and not the colour of the support.
  *  - **On a damage detail and on a frame, only the cast and the exposure.** The
  *    yellowing of a varnish, the ring left by damp, rust, the patina of a gilt frame:
@@ -999,7 +999,8 @@ const TONAL_PARAMS: readonly ColorParam[] = ['blackPoint', 'whitePoint', 'gamma'
 export function colorParamsForShotType(
   shotType?: ShotTypeValue | null,
 ): ShotTypeColorParams {
-  const grayOffered = shotType === 'BACK' || shotType === 'SIGNATURE_DETAIL'
+  const grayOffered =
+    shotType === 'BACK' || shotType === 'SIGNATURE_DETAIL' || shotType === 'WALL_LABEL'
 
   if (shotType === 'DAMAGE_DETAIL' || shotType === 'FRAME') {
     const subject =
@@ -1030,7 +1031,7 @@ export function colorParamsForShotType(
       offered: grayOffered,
       reason: grayOffered
         ? null
-        : 'El blanco y negro solo se ofrece en el reverso y en el detalle de firma, donde lo ' +
+        : 'El blanco y negro solo se ofrece en el reverso, la firma y la cartela, donde lo ' +
           'que importa es leer un sello o un trazo y no el color del soporte.',
     },
   }

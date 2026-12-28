@@ -122,6 +122,7 @@ tachar y sin mención en el 8 sigue vigente tal como está escrito.
 | RF-220 | **Amplía RF-207.** Una fecha investigada que no se puede determinar se marca como **desconocida** y se publica como «Fecha desconocida». No es una obra sin fechar, que está pendiente, ni una fecha sin confirmar, que tiene un año estimado. Excluye el año, la nota y las otras marcas. |
 | RF-221 | **Revisa RF-502.** Una exposición también puede llevar la **fecha desconocida**, sin año, apertura ni cierre; admite la nota de las fechas. En los listados cronológicos va al final. Sin esa marca sigue haciendo falta al menos el año. |
 | RF-222 | La **enmarcación** se anota con una lista de elementos marcables —marco de madera, marco de aluminio, frontal de metacrilato, frontal de vidrio, paspartú, bastidor, soporte de tablex, soporte de aglomerado, hembrilla y otro, con texto libre— y un tipo, profesional o no profesional. **Sin marco** es un elemento más que excluye los otros, el tipo y el estado de conservación del enmarcado (RF-219). Nada marcado es «Sin revisar» (RF-205), que no es «Sin marco». Son campos de fase 1 (RF-802). |
+| RF-223 | La obra lleva una marca de **cartela** y, solo si está puesta, unas observaciones de texto libre. Sin marcar se lee «No consta», que no es «No» (RF-205). Son campos de fase 1 (RF-802). Una fotografía puede ser de tipo «Cartela», y en ella se ofrece el blanco y negro, porque lo que importa es leerla. |
 
 ### RF-300 · Ficha de obra
 

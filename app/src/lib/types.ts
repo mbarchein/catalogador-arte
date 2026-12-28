@@ -25,6 +25,7 @@ export type ShotTypeValue =
   | 'BACK'
   | 'DAMAGE_DETAIL'
   | 'FRAME'
+  | 'WALL_LABEL'
   | 'OTHER'
 
 export type ConservationStatusValue =
@@ -775,6 +776,10 @@ export interface Artwork {
   /** What «Otro» is. Empty unless OTHER is in the list. */
   framing_other: string
   framing_type: FramingTypeValue
+  /** Not ticked is «no consta», not «no tiene» (RF-223). */
+  wall_label: boolean
+  /** Empty unless `wall_label` is ticked. */
+  wall_label_notes: string
   /**
    * Where the artwork is: a node of `physical_places` (ADR-006). Null is
    * legitimate — cataloging with the piece in front of you cannot demand
@@ -880,6 +885,7 @@ export const SHOT_TYPE_LABEL: Record<ShotTypeValue, string> = {
   BACK: 'Reverso',
   DAMAGE_DETAIL: 'Daño',
   FRAME: 'Marco',
+  WALL_LABEL: 'Cartela',
   OTHER: 'Otro',
 }
 
