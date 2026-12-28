@@ -9,7 +9,8 @@ PUERTO_API    ?= 8321
 PUERTO_CORREO ?= 8325
 PUERTO_DB     ?= 5433
 PUERTO_S3     ?= 9100
-export PUERTO_APP PUERTO_API PUERTO_CORREO PUERTO_DB PUERTO_S3
+PUERTO_PREVIEW ?= 4173
+export PUERTO_APP PUERTO_API PUERTO_CORREO PUERTO_DB PUERTO_S3 PUERTO_PREVIEW
 
 # The host the application is REALLY configured with. Announcing «localhost»
 # when DEV_HOST points at the local network wastes time: the page loads on
@@ -140,9 +141,9 @@ typecheck: ## Comprobación de tipos del frontend
 build: ## Compilación de producción del frontend
 	$(CHECKS) npm run build
 
-preview: ## Sirve la compilación de producción en :8080 (para probar la PWA)
+preview: ## Sirve la compilación de producción en :4173 (para probar la PWA)
 	docker compose --profile preview up --build -d app-preview
-	@echo "Vista previa: http://localhost:8080"
+	@echo "Vista previa: http://$(HOST):$(PUERTO_PREVIEW)"
 
 verificar: ## Todo lo que verifica CI: pipeline, infra, tipos, tests de SQL y de frontend
 	$(MAKE) pipeline-test

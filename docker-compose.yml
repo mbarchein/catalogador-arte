@@ -282,14 +282,18 @@ services:
   # Preview of the production build: make preview
   app-preview:
     profiles: ["preview"]
+    depends_on:
+      - gateway
     build:
       context: ./app
+      additional_contexts:
+        repo: .
       args:
         VITE_SUPABASE_URL: http://localhost:${PUERTO_API:-8321}
         VITE_SUPABASE_ANON_KEY: *anon-key
-        VITE_APP_URL: http://localhost:8080
+        VITE_APP_URL: http://${DEV_HOST:-localhost}:${PUERTO_PREVIEW:-4173}
     ports:
-      - "8080:80"
+      - "${PUERTO_PREVIEW:-4173}:80"
 
   # ── One-off checks: `docker compose run --rm …`, never part of `make up` ──
   #
