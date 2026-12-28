@@ -46,9 +46,14 @@ echo "Entra en http://localhost:${PUERTO_APP:-5173}"
 # Realtime (local only): the tenant is seeded with a random secret, and without
 # aligning it with JWT_SECRET the channels reject the users' tokens and the
 # subscription fails in silence. Idempotent; the encryption is the one the
-# image expects (aes-128-ecb with DB_ENC_KEY).
-ENC=$(node -e 'const c=require("crypto").createCipheriv("aes-128-ecb",Buffer.from("supabaserealtime"),null);let e=c.update("your-super-secret-jwt-token-with-at-least-32-characters-long","utf8","base64");e+=c.final("base64");process.stdout.write(e)' 2>/dev/null)
-if [ -n "$ENC" ]; then
-  $PSQL -c "update _realtime.tenants set jwt_secret='$ENC' where external_id='realtime-dev';" >/dev/null 2>&1 \
-    && echo "✓ secreto del tenant de realtime alineado" || echo "↷ realtime aún no está listo (repite make seed-users)"
+# image expects (aes-128-ecb with DB_ENC_KEY). Postgres does it, so the host needs
+# nothing installed; `encode` breaks the line every 76 characters, hence the replace.
+if $PSQL -c "update _realtime.tenants
+     set jwt_secret = replace(encode(extensions.encrypt(
+           'your-super-secret-jwt-token-with-at-least-32-characters-long',
+           'supabaserealtime', 'aes-ecb/pad:pkcs'), 'base64'), E'\n', '')
+   where external_id = 'realtime-dev';" >/dev/null 2>&1; then
+  echo "✓ secreto del tenant de realtime alineado"
+else
+  echo "↷ realtime aún no está listo (repite make seed-users)"
 fi

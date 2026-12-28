@@ -25,7 +25,8 @@ if [ -z "$volcado" ] || [ ! -f "$volcado/publico.sql" ]; then
   exit 1
 fi
 
-if ! docker compose ps db 2>/dev/null | grep -q .; then
+# By identifier: without `-q` it always prints a header, even with nothing running.
+if [ -z "$(docker compose ps -q --status running db 2>/dev/null)" ]; then
   echo "El stack local no está levantado. Arráncalo con: make up" >&2
   exit 1
 fi
@@ -55,14 +56,26 @@ fi
 # it leaves user registration broken with a «Database error checking email» that says
 # nothing about what is happening.
 #
-# The truncate names the five tables together because they reference each other; this way
-# CASCADE is not needed, which would also delete what has not been named.
+# The truncate takes every table of the schema, read from the base itself: a table
+# that references an emptied one has to be named in the same truncate, and a list
+# written by hand stopped working with each new table. The dump brings them all.
+#
+# Only the truncate goes with the triggers off: the audit tables refuse to be emptied,
+# and rightly so, but this is a local copy being replaced whole.
 echo
 echo "Vaciando el catálogo local…"
 $PSQL <<'SQL' > /dev/null
 begin;
-truncate table public.images, public.artworks, public.series,
-               public.artwork_types, public.physical_places, public.profiles;
+set local session_replication_role = replica;
+do $$
+begin
+  execute (
+    select 'truncate table ' || string_agg(format('%I.%I', schemaname, tablename), ', ')
+      from pg_tables
+     where schemaname = 'public' and tablename <> '_migraciones'
+  );
+end $$;
+set local session_replication_role = origin;
 delete from auth.users;
 -- Red de seguridad: si una carga anterior dejó identidades sin cuenta, se van
 -- ahora. Sin esto el arreglo no alcanza a una base ya rota.
