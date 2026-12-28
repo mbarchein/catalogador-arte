@@ -54,11 +54,14 @@ describe('el grupo «Paneles» (RF-226)', () => {
     const actual = montar([blankPanel(), blankPanel()], true)
     const user = userEvent.setup()
     const segundo = within(screen.getByRole('group', { name: 'Enmarcación del panel 2' }))
+    expect(segundo.queryByText(/incluyendo el marco/)).toBeNull()
     await user.click(segundo.getByText('Marco aluminio'))
+    await user.type(segundo.getByLabelText('Alto'), '60') // RF-227
     await user.click(segundo.getByText('Reverso verificado físicamente'))
     await user.type(segundo.getByLabelText('Anotaciones del reverso'), 'sello')
     expect(actual()[1]).toMatchObject({
       framing_elements: ['ALUMINIUM'],
+      framedHeight: '60',
       back_verified: true,
       back_notes: 'sello',
     })

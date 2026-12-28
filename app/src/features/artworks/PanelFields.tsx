@@ -1,7 +1,9 @@
 import { FieldGroup, PlusIcon, Toggle, TrashIcon } from '../../components/ui'
+import { hasFrame, hasNoFrame } from '../../lib/framing'
 import { panelsName } from '../../lib/panels'
 import { BackVerificationFields } from './BackVerification'
 import { FrameConservationFields } from './ConservationFields'
+import { FramedMeasures } from './FramedMeasures'
 import { FramingFields } from './FramingFields'
 import { blankPanel, type PanelDraft } from './panelDraft'
 
@@ -155,6 +157,19 @@ export function PanelFramingFields({
             data={panel}
             onChange={onChange}
           >
+            {(hasFrame(panel) || panel.framedHeight !== '' || panel.framedWidth !== '') &&
+              !hasNoFrame(panel) && (
+                <FramedMeasures
+                  id={id}
+                  values={{ height: panel.framedHeight, width: panel.framedWidth }}
+                  onChange={({ height, width }) =>
+                    onChange({
+                      ...(height !== undefined && { framedHeight: height }),
+                      ...(width !== undefined && { framedWidth: width }),
+                    })
+                  }
+                />
+              )}
             <FrameConservationFields id={id} data={panel} onChange={onChange} />
             <BackVerificationFields id={id} data={panel} onChange={onChange} />
           </FramingFields>

@@ -85,3 +85,25 @@ export function displayMeasurements(
   const base = `${num(height_cm)} × ${num(width_cm)}`
   return depth_cm == null ? `${base} cm` : `${base} × ${num(depth_cm)} cm`
 }
+
+type FramedSize = Partial<Pick<Artwork, 'framed_height_cm' | 'framed_width_cm' | 'framed_depth_cm'>>
+
+/** The size with the frame on (RF-227), or null when nobody has noted it. */
+export function framedMeasurements(source: FramedSize): string | null {
+  const { framed_height_cm: height = null, framed_width_cm: width = null } = source
+  if (height === null && width === null) return null
+  return displayMeasurements({
+    height_cm: height,
+    width_cm: width,
+    depth_cm: source.framed_depth_cm ?? null,
+  })
+}
+
+/** For where there is room for one size only: the artwork's, or the framed one saying so. */
+export function shortMeasurements(
+  artwork: Parameters<typeof displayMeasurements>[0] & FramedSize,
+): string {
+  const own = displayMeasurements(artwork)
+  const framed = framedMeasurements(artwork)
+  return own === 'Sin medir' && framed !== null ? `${framed} con marco` : own
+}

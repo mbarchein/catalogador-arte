@@ -13,8 +13,8 @@ import {
 
 const MARCO = { ...BLANK_FRAMING, framing_elements: ['WOOD' as const], back_verified: true, back_notes: 'sello' }
 const GUARDADOS: ArtworkPanel[] = [
-  { id: 'p1', height_cm: 50, width_cm: 40.5, notes: 'firmado', ...MARCO },
-  { id: 'p2', height_cm: null, width_cm: null, notes: '', ...BLANK_FRAMING },
+  { id: 'p1', height_cm: 50, width_cm: 40.5, framed_height_cm: 60, framed_width_cm: 50, notes: 'firmado', ...MARCO },
+  { id: 'p2', height_cm: null, width_cm: null, framed_height_cm: null, framed_width_cm: null, notes: '', ...BLANK_FRAMING },
 ]
 
 describe('editar los paneles (RF-226)', () => {
@@ -28,7 +28,12 @@ describe('editar los paneles (RF-226)', () => {
 
   it('con un único marco, los paneles se guardan sin enmarcación', () => {
     const plan = planPanels(panelDrafts(GUARDADOS), false)
-    expect('panels' in plan && plan.panels[0]).toEqual({ ...GUARDADOS[0], ...BLANK_FRAMING })
+    expect('panels' in plan && plan.panels[0]).toEqual({
+      ...GUARDADOS[0],
+      ...BLANK_FRAMING,
+      framed_height_cm: null,
+      framed_width_cm: null,
+    })
   })
 
   it('una medida que no se entiende se dice, con su panel', () => {

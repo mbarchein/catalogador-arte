@@ -19,6 +19,13 @@
   conservación y su reverso verificado.
 - En «Editar fotos», cada foto puede decir **de qué panel es**.
 
+**Las medidas con marco, aparte**
+
+- Las obras con marco tienen un dato más: **«Medidas de la obra incluyendo el marco»**.
+- En las obras que ya tenían el marco anotado, las medidas que había **se han pasado a este dato**. Las de
+  la obra sin marco quedan por medir.
+- En las que tienen la enmarcación sin revisar no se ha movido nada.
+
 **La cartela de la obra**
 
 - La ficha tiene un grupo nuevo, **«Cartela»**: se marca si la obra la tiene y, entonces, se pueden

@@ -1,5 +1,5 @@
 import { FRAMING_TYPE_LABEL, frameConservationText, framingText, hasNoFrame } from './framing'
-import { displayMeasurements } from './title'
+import { displayMeasurements, framedMeasurements } from './title'
 import type { ArtworkPanel, PanelFraming } from './types'
 
 /** Every framing field at its starting value: what the place that does not hold it stores. */
@@ -36,9 +36,13 @@ export function panelLabel(
 }
 
 /** The framing of one panel on one line, for the printed record. */
-export function panelFramingText(panel: PanelFraming): string {
+export function panelFramingText(
+  panel: PanelFraming & Partial<Pick<ArtworkPanel, 'framed_height_cm' | 'framed_width_cm'>>,
+): string {
   if (hasNoFrame(panel)) return 'Sin marco'
   const parts = [framingText(panel)]
+  const size = framedMeasurements(panel)
+  if (size !== null) parts.push(`${size} con marco`)
   if (panel.framing_type !== 'UNREVIEWED') {
     parts.push(FRAMING_TYPE_LABEL[panel.framing_type].toLowerCase())
   }

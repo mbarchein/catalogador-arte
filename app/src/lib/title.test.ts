@@ -4,8 +4,7 @@ import {
   attributedTitleNotice,
   isPlaceholderTitle,
   displayMeasurements,
-  displayTitle,
-} from './title'
+  displayTitle, framedMeasurements, shortMeasurements } from './title'
 
 describe('displayTitle (RF-209)', () => {
   it('shows the bracketed placeholder when the artwork has no title', () => {
@@ -76,5 +75,16 @@ describe('displayMeasurements', () => {
 
   it('does not drag empty decimals, and writes them the Spanish way', () => {
     expect(displayMeasurements({ height_cm: 29.7, width_cm: 21, depth_cm: null })).toBe('29,7 × 21 cm')
+  })
+})
+
+describe('las medidas con marco (RF-227)', () => {
+  const obra = { height_cm: null, width_cm: null, depth_cm: null }
+  it('en el listado suplen a las de la obra diciéndolo, y nunca las tapan', () => {
+    const con = { framed_height_cm: 60, framed_width_cm: 50.5, framed_depth_cm: 3 }
+    expect(shortMeasurements({ ...obra, ...con })).toBe('60 × 50,5 × 3 cm con marco')
+    expect(shortMeasurements({ ...obra, ...con, height_cm: 50, width_cm: 40 })).toBe('50 × 40 cm')
+    expect(shortMeasurements(obra)).toBe('Sin medir')
+    expect(framedMeasurements({})).toBeNull()
   })
 })

@@ -48,6 +48,9 @@ const ARTWORK: Artwork = {
   height_cm: 50,
   width_cm: 40,
   depth_cm: null,
+  framed_height_cm: null,
+  framed_width_cm: null,
+  framed_depth_cm: null,
   panels: [],
   framed_separately: false,
   signed: 'YES',
@@ -131,9 +134,16 @@ describe('recordLines', () => {
     expect(fila({ framing_elements: ['NO_FRAME'] })).toBeUndefined()
   })
 
+  it('las medidas con marco van aparte de las de la obra, y solo si las hay (RF-227)', () => {
+    const filas = recordLines({ ...ARTWORK, height_cm: null, width_cm: null, framed_height_cm: 60, framed_width_cm: 50 })
+    expect(filas.find((l) => l.label === 'Medidas')?.value).toBe('Sin medir')
+    expect(filas.find((l) => l.label === 'Con marco')?.value).toBe('60 × 50 cm')
+    expect(lines.some((l) => l.label === 'Con marco')).toBe(false)
+  })
+
   it('los paneles van en una fila, y con un marco por panel cada uno dice el suyo (RF-226)', () => {
     const panel = {
-      id: 'p1', height_cm: 50, width_cm: 40, notes: '', ...BLANK_FRAMING,
+      id: 'p1', height_cm: 50, width_cm: 40, framed_height_cm: null, framed_width_cm: null, notes: '', ...BLANK_FRAMING,
       framing_elements: ['WOOD' as const],
     }
     const filas = recordLines({

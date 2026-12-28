@@ -77,6 +77,9 @@ export interface ArtworkPanel extends PanelFraming {
   id: string
   height_cm: number | null
   width_cm: number | null
+  /** With its own frame on (RF-227). */
+  framed_height_cm: number | null
+  framed_width_cm: number | null
   notes: string
 }
 
@@ -795,6 +798,10 @@ export interface Artwork {
   height_cm: number | null
   width_cm: number | null
   depth_cm: number | null
+  /** With the frame on (RF-227). Null without a frame, or with one per panel. */
+  framed_height_cm: number | null
+  framed_width_cm: number | null
+  framed_depth_cm: number | null
   /** From left to right. Empty when it is a single piece; never just one. */
   panels: ArtworkPanel[]
   /** Then the framing is in the panels, and the artwork's own fields are blank. */

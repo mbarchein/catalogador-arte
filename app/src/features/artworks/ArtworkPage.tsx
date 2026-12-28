@@ -14,6 +14,7 @@ import { NoteRow } from '../documentary/NoteText'
 import { ConservationFields, conservationColumns } from './ConservationFields'
 import { FramingFields } from './FramingFields'
 import { BackVerificationFields, PhaseOneToggle, backColumns, showsBack } from './BackVerification'
+import { FramedMeasures } from './FramedMeasures'
 import { PanelFields, PanelFramingFields } from './PanelFields'
 import {
   blankPanel,
@@ -40,10 +41,11 @@ import {
   frameConservationText,
   framingColumns,
   framingText,
+  hasFrame,
   hasNoFrame,
 } from '../../lib/framing'
 import { BLANK_FRAMING, panelsName } from '../../lib/panels'
-import { existenceNotice, attributedTitleNotice, displayMeasurements, displayTitle } from '../../lib/title'
+import { existenceNotice, attributedTitleNotice, displayMeasurements, displayTitle, framedMeasurements } from '../../lib/title'
 import {
   ARTIST_LABEL,
   CONSERVATION_LABEL,
@@ -385,6 +387,7 @@ export function ArtworkPage() {
   }
 
   const titleNotice = attributedTitleNotice(artwork.attributed_title)
+  const framed = framedMeasurements(artwork)
   const statusNotice = existenceNotice(artwork)
 
   return (
@@ -488,6 +491,7 @@ export function ArtworkPage() {
             <DataRow label="Técnica" value={artwork.technique} />
             <DataRow label="Soporte" value={artwork.support} />
             <DataRow label="Medidas" value={displayMeasurements(artwork)} />
+            {framed !== null && <DataRow label="Medidas con marco" value={framed} />}
             {/* RF-226 */}
             {artwork.panels.length > 0 && (
               <DataRow label="Paneles" value={panelsName(artwork.panels.length)} />
@@ -575,6 +579,9 @@ export function ArtworkPage() {
               <h2 className="mb-2 font-medium">Enmarcación del panel {index + 1}</h2>
               <dl className="divide-y divide-stone-100">
                 <FramingRows data={panel} />
+                {framedMeasurements(panel) !== null && (
+                  <DataRow label="Medidas con marco" value={framedMeasurements(panel) ?? ''} />
+                )}
                 <DataRow label="Conservación" value={frameConservationText(panel)} />
                 {panel.frame_conservation_notes !== '' && (
                   <NoteRow label="Observaciones" value={panel.frame_conservation_notes} />
@@ -1243,6 +1250,15 @@ function EditForm({
     depth: toMeasureText(artwork.depth_cm),
   }
   const [measures, setMeasures] = useState(storedMeasures)
+  // With the frame on (RF-227). They are kept while «Sin marco» is ticked, and not saved.
+  const storedFramed = {
+    height: toMeasureText(artwork.framed_height_cm),
+    width: toMeasureText(artwork.framed_width_cm),
+    depth: toMeasureText(artwork.framed_depth_cm),
+  }
+  const [framedMeasures, setFramedMeasures] = useState(storedFramed)
+  const showsFramed =
+    !hasNoFrame(data) && (hasFrame(data) || Object.values(framedMeasures).some((v) => v !== ''))
   // Typed as text for the same reason, and planned on save (RF-224).
   const storedValuations = valuationDrafts(artwork.artist_valuations)
   const [valuations, setValuations] = useState(storedValuations)
@@ -1268,6 +1284,7 @@ function EditForm({
   const changes =
     new Set(changedKeys(data, artwork).map((column) => fieldLabel(column))).size +
     changedKeys(measures, storedMeasures).length +
+    changedKeys(framedMeasures, storedFramed).length +
     (valuationsChanged(valuations, storedValuations) ? 1 : 0) +
     (panelsChanged(panels, artwork.panels, separately) ? 1 : 0)
   const { setChanges } = exit
@@ -1281,6 +1298,12 @@ function EditForm({
     if ('message' in plan) {
       setError(plan.message)
       return
+    }
+    const withFrame = showsFramed && !separately
+    const framedToSave = {
+      height: withFrame ? toNumber(framedMeasures.height) : null,
+      width: withFrame ? toNumber(framedMeasures.width) : null,
+      depth: withFrame ? toNumber(framedMeasures.depth) : null,
     }
     const panelPlan = planPanels(panels, separately)
     if ('message' in panelPlan) {
@@ -1325,6 +1348,9 @@ function EditForm({
         ...backColumns(data),
         panels: panelPlan.panels,
         framed_separately: separately,
+        framed_height_cm: framedToSave.height,
+        framed_width_cm: framedToSave.width,
+        framed_depth_cm: framedToSave.depth,
         // Last on purpose: with a frame per panel, the artwork's own fields go blank.
         ...(separately && BLANK_FRAMING),
         inventory_phase_completed: data.inventory_phase_completed,
@@ -1433,8 +1459,7 @@ function EditForm({
         <DateField data={data} set={set} />
       </FieldGroup>
 
-      <FieldGroup title="Con la obra delante" hint="medidas, materia y firma">
-
+      <FieldGroup title="Con la obra delante" hint="medidas sin marco, materia y firma">
         <div className="grid grid-cols-3 gap-2">
           {(
             [
@@ -1566,7 +1591,14 @@ function EditForm({
       {separately ? (
         <PanelFramingFields panels={panels} onPanels={setPanelList} />
       ) : (
-        <FramingFields data={data} onChange={(next) => setData((d) => ({ ...d, ...next }))} />
+        <FramingFields data={data} onChange={(next) => setData((d) => ({ ...d, ...next }))}>
+          {showsFramed && (
+            <FramedMeasures
+              values={framedMeasures}
+              onChange={(patch) => setFramedMeasures((m) => ({ ...m, ...patch }))}
+            />
+          )}
+        </FramingFields>
       )}
 
       <FieldGroup title="Estado del proceso" hint="uso interno, no se publica">

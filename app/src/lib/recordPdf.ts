@@ -21,7 +21,7 @@ import QRCode from 'qrcode'
 import { displayDate } from './dates'
 import { computeTarget, signedUrl } from './images'
 import { supabase } from './supabase'
-import { displayMeasurements, displayTitle } from './title'
+import { displayMeasurements, displayTitle, framedMeasurements } from './title'
 import {
   FRAMING_TYPE_LABEL,
   frameConservationText,
@@ -73,6 +73,7 @@ export function recordUrl(catalogId: string, origin?: string): string {
  */
 export function recordLines(artwork: Artwork, placePath = ''): RecordLine[] {
   const datum = (v: string) => v.trim() || 'Sin indicar'
+  const framed = framedMeasurements(artwork)
   return [
     { label: 'Fondo', value: ARTIST_LABEL[artwork.artist] },
     { label: 'Tipo de obra', value: datum(artwork.artwork_type) },
@@ -81,6 +82,7 @@ export function recordLines(artwork: Artwork, placePath = ''): RecordLine[] {
     { label: 'Técnica', value: datum(artwork.technique) },
     { label: 'Soporte', value: datum(artwork.support) },
     { label: 'Medidas', value: displayMeasurements(artwork) },
+    ...(framed === null ? [] : [{ label: 'Con marco', value: framed }]),
     ...(artwork.panels.length > 0 ? [{ label: 'Paneles', value: panelsText(artwork.panels) }] : []),
     {
       label: 'Firmada',

@@ -10,7 +10,7 @@ import {
   SearchableCheckList,
 } from '../../components/ui'
 import { displayDate } from '../../lib/dates'
-import { existenceNotice, displayMeasurements, displayTitle } from '../../lib/title'
+import { existenceNotice, shortMeasurements, displayTitle } from '../../lib/title'
 import { ARTIST_LABEL, ARTIST_FUNDS } from '../../lib/types'
 import { useArtistFunds } from '../tables/useArtistFunds'
 import { fundFilterOptions } from '../tables/artistFunds'
@@ -290,7 +290,7 @@ export function ArtworksPage() {
                         {ARTIST_LABEL[artwork.artist]}
                         {artwork.artwork_type && ` · ${artwork.artwork_type}`}
                         {' · '}
-                        {displayMeasurements(artwork)}
+                        {shortMeasurements(artwork)}
                       </p>
                       {notice && (
                         <p className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">

@@ -11,8 +11,8 @@
  */
 
 import { displayDate } from '../../lib/dates'
-import { displayTitle } from '../../lib/title'
-import { ARTIST_LABEL, type ArtistFund, type DossierItem, type DossierItemKind } from '../../lib/types'
+import { displayTitle, shortMeasurements } from '../../lib/title'
+import { type ArtworkPanel, ARTIST_LABEL, type ArtistFund, type DossierItem, type DossierItemKind } from '../../lib/types'
 
 /**
  * The artwork as an item names it: enough to recognise it, and no more. The
@@ -27,6 +27,10 @@ export interface DossierArtworkRef {
   /** Del vocabulario de series. Vacío: la obra no es de ninguna. Es por lo que agrupa RF-1623. */
   series: string
   technique: string
+  /** What is shown when the artwork itself is not measured (RF-226, RF-227). */
+  framed_height_cm?: number | null
+  framed_width_cm?: number | null
+  panels?: readonly ArtworkPanel[]
   height_cm: number | null
   width_cm: number | null
   active: boolean
@@ -55,7 +59,8 @@ export interface DossierItemRow extends DossierItem {
 export const DOSSIER_ITEM_COLUMNS =
   'id, dossier_id, kind, sort_order, catalog_id, image_id, price, currency, note, ' +
   'heading, body, artist_fund, with_cv, divider_page, section_item_id, active, ' +
-  'artwork:artworks(catalog_id, title, artist, execution_date, series, technique, height_cm, width_cm, active)'
+  'artwork:artworks(catalog_id, title, artist, execution_date, series, technique, height_cm, width_cm, ' +
+  'framed_height_cm, framed_width_cm, panels, active)'
 
 /**
  * The order of the list: `sort_order`, which is the order the cataloguer put
@@ -99,12 +104,18 @@ export interface DossierItemEntry {
 }
 
 /** `92 × 73 cm`, `92 cm de alto`, or empty. Alto × ancho, which is the catalogue's convention. */
-export function measurementsText(artwork: Pick<DossierArtworkRef, 'height_cm' | 'width_cm'>): string {
+export function measurementsText(
+  artwork: Pick<
+    DossierArtworkRef,
+    'height_cm' | 'width_cm' | 'framed_height_cm' | 'framed_width_cm' | 'panels'
+  >,
+): string {
   const { height_cm: h, width_cm: w } = artwork
   if (h !== null && w !== null) return `${trimNumber(h)} × ${trimNumber(w)} cm`
   if (h !== null) return `${trimNumber(h)} cm de alto`
   if (w !== null) return `${trimNumber(w)} cm de ancho`
-  return ''
+  const other = shortMeasurements({ ...artwork, depth_cm: null })
+  return other === 'Sin medir' ? '' : other
 }
 
 /** `54.00` → `54`, `54.50` → `54,5`. The stored value carries two decimals that nobody reads aloud. */

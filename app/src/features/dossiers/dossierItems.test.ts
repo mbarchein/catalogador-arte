@@ -271,6 +271,10 @@ describe('las medidas', () => {
 
   it('sin medidas no inventa un hueco', () => {
     expect(measurementsText({ height_cm: null, width_cm: null })).toBe('')
+    // RF-227: medida solo con el marco puesto, se dice.
+    expect(
+      measurementsText({ height_cm: null, width_cm: null, framed_height_cm: 60, framed_width_cm: 50 }),
+    ).toBe('60 × 50 cm con marco')
   })
 
   it('los decimales que no se leen no se escriben', () => {

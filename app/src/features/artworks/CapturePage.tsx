@@ -637,7 +637,7 @@ export function CapturePage() {
           </div>
 
           <div>
-            <p className="label">Medidas en centímetros</p>
+            <p className="label">Medidas de la obra sin marco, en centímetros</p>
             <div className="grid grid-cols-3 gap-2">
               {(
                 [

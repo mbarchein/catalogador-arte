@@ -1,4 +1,4 @@
-import { framingColumns, hasFrame } from '../../lib/framing'
+import { framingColumns, hasFrame, hasNoFrame } from '../../lib/framing'
 import { BLANK_FRAMING } from '../../lib/panels'
 import type { ArtworkPanel, PanelFraming } from '../../lib/types'
 import { backColumns } from './BackVerification'
@@ -8,6 +8,9 @@ export interface PanelDraft extends PanelFraming {
   id: string
   height: string
   width: string
+  /** With its own frame on (RF-227). */
+  framedHeight: string
+  framedWidth: string
   notes: string
 }
 
@@ -24,7 +27,7 @@ function newId(): string {
 }
 
 export function blankPanel(): PanelDraft {
-  return { id: newId(), height: '', width: '', notes: '', ...BLANK_FRAMING }
+  return { id: newId(), height: '', width: '', framedHeight: '', framedWidth: '', notes: '', ...BLANK_FRAMING }
 }
 
 /** The framing fields and nothing else, always in the same order. */
@@ -43,13 +46,15 @@ export function framingOf(source: PanelFraming): PanelFraming {
 const isBlankFraming = (source: PanelFraming) =>
   JSON.stringify(framingOf(source)) === JSON.stringify(BLANK_FRAMING)
 
-const measureText = (v: number | null) => (v === null ? '' : String(v).replace('.', ','))
+export const measureText = (v: number | null) => (v === null ? '' : String(v).replace('.', ','))
 
 export function panelDrafts(stored: readonly ArtworkPanel[]): PanelDraft[] {
   return stored.map((p) => ({
     id: p.id,
     height: measureText(p.height_cm),
     width: measureText(p.width_cm),
+    framedHeight: measureText(p.framed_height_cm),
+    framedWidth: measureText(p.framed_width_cm),
     notes: p.notes,
     ...framingOf(p),
   }))
@@ -75,7 +80,7 @@ export function verifyBacks(panels: readonly PanelDraft[]): PanelDraft[] {
 }
 
 /** Undefined when it is not a measure, which is not the same as not having it. */
-function parseMeasure(typed: string): number | null | undefined {
+export function parseMeasure(typed: string): number | null | undefined {
   const clean = typed.trim().replace(',', '.')
   if (clean === '') return null
   const value = Number(clean)
@@ -91,13 +96,23 @@ export function planPanels(
   for (const [index, draft] of drafts.entries()) {
     const height = parseMeasure(draft.height)
     const width = parseMeasure(draft.width)
-    if (height === undefined || width === undefined) {
+    const framed = separately && !hasNoFrame(draft)
+    const framedHeight = framed ? parseMeasure(draft.framedHeight) : null
+    const framedWidth = framed ? parseMeasure(draft.framedWidth) : null
+    if (
+      height === undefined ||
+      width === undefined ||
+      framedHeight === undefined ||
+      framedWidth === undefined
+    ) {
       return { message: `Revisa las medidas del panel ${index + 1}. Escríbelas como 50 o 50,5.` }
     }
     panels.push({
       id: draft.id,
       height_cm: height,
       width_cm: width,
+      framed_height_cm: framedHeight,
+      framed_width_cm: framedWidth,
       notes: draft.notes.trim(),
       ...(separately
         ? {
@@ -124,7 +139,7 @@ export function panelsChanged(
         d.height.trim(),
         d.width.trim(),
         d.notes.trim(),
-        separately ? framingOf(d) : null,
+        separately ? [framingOf(d), d.framedHeight.trim(), d.framedWidth.trim()] : null,
       ]),
     )
   return key(current) !== key(panelDrafts(stored))

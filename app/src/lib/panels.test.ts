@@ -8,6 +8,8 @@ const panel = (over: Partial<ArtworkPanel> = {}): ArtworkPanel => ({
   id: 'p1',
   height_cm: 50,
   width_cm: 40.5,
+  framed_height_cm: null,
+  framed_width_cm: null,
   notes: '',
   ...BLANK_FRAMING,
   ...over,

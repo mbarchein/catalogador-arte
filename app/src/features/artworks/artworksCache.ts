@@ -37,7 +37,8 @@ const KEY = 'catalogador.artworks-mirror'
  * would reach the record as `undefined`, where the type promises a string.
  *
  * And to 5 for the same reason, with the label and the artist's valuations (RF-223, RF-224)
- * and the verified back (RF-225). And to 6, with the panels (RF-226).
+ * and the verified back (RF-225). And to 6, with the panels and
+ * the measures with the frame on (RF-226, RF-227).
  */
 const VERSION = 6
 
