@@ -45,6 +45,7 @@ import {
 import {
   PHOTO_PROVENANCE_LABEL,
   SHOT_TYPE_LABEL,
+  type ArtworkPanel,
   type ShotTypeValue,
 } from '../../lib/types'
 import { displayDate } from '../../lib/dates'
@@ -93,6 +94,7 @@ import { useUnloadGuard } from '../../components/useUnloadGuard'
 import { rememberBatchColor } from './batch'
 import { PhotoPicker, type QueuedShot } from './PhotoPicker'
 import { useArtworkImages, type ImageRow } from './artworkImages'
+import { useArtwork } from './useArtworks'
 import {
   PHOTO_DETAIL_COLUMNS,
   PHOTO_PROVENANCES,
@@ -151,6 +153,8 @@ export function ArtworkPhotosPage() {
   const { images, thumbUrls, mainId, manuallyChosen, loading, reload } =
     useArtworkImages(catalogId)
   const { details, detailsFailed } = usePhotoDetails(catalogId, images, loading)
+  // Only for its panels: which one each photograph shows (RF-226).
+  const panels = useArtwork(catalogId).artwork?.panels ?? []
 
   /**
    * Which photograph has its panel open lives in the ROUTE, not in local state
@@ -310,6 +314,7 @@ export function ArtworkPhotosPage() {
   const savedData: PhotoDataDraft | null = selected
     ? photoDataDraft({
         shot_type: selected.shot_type,
+        panel_id: selected.panel_id,
         provenance: selectedDetail?.provenance ?? 'OWN',
         photo_credit: selectedDetail?.photo_credit ?? '',
         provenance_source: selectedDetail?.provenance_source ?? '',
@@ -1006,7 +1011,12 @@ export function ArtworkPhotosPage() {
                     «Guardar»: son la misma pregunta —qué es esto y de dónde salió— y
                     antes se guardaban de tres formas distintas. Ver photoData.ts. */}
                 {dataDraft !== null && (
-                  <PhotoDataForm draft={dataDraft} busy={saving} onChange={setDataDraft} />
+                  <PhotoDataForm
+                    draft={dataDraft}
+                    panels={panels}
+                    busy={saving}
+                    onChange={setDataDraft}
+                  />
                 )}
               </div>
             )}
@@ -1251,10 +1261,12 @@ function PhotoAction({
  */
 function PhotoDataForm({
   draft,
+  panels,
   busy,
   onChange,
 }: {
   draft: PhotoDataDraft
+  panels: readonly ArtworkPanel[]
   busy: boolean
   onChange: (draft: PhotoDataDraft) => void
 }) {
@@ -1275,6 +1287,22 @@ function PhotoDataForm({
         value={draft.shotType}
         onChange={(shotType) => setDraft({ ...draft, shotType })}
       />
+
+      {panels.length > 0 && (
+        <div className="mt-3">
+          <Chips
+            id="p-panel"
+            label="Qué parte de la obra"
+            columns={3}
+            options={[
+              { value: '', text: 'Conjunto' },
+              ...panels.map((p, i) => ({ value: p.id, text: `Panel ${i + 1}` })),
+            ]}
+            value={draft.panelId ?? ''}
+            onChange={(id) => setDraft({ ...draft, panelId: id === '' ? null : id })}
+          />
+        </div>
+      )}
 
       {/* Where the photograph comes from (RF-417). Asked and never inferred: a
           1080×2400 file with no camera data looks exactly like a screenshot of an

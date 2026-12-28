@@ -126,7 +126,7 @@ describe('lo que no se reconoce se tira, en vez de romper la galería', () => {
     // que es de lo que trata este bloque.
     const sinRuta = { ...row(), thumbnail_path: null } as unknown as ImageRow
     guardarACrudo(storage, {
-      v: 1,
+      v: 2,
       records: { 'AR-0001': { ...snapshot([row(), sinRuta]), at: 1 } },
     })
     expect(readArtworkImagesSnapshot('AR-0001', storage)).toBeNull()
@@ -135,7 +135,7 @@ describe('lo que no se reconoce se tira, en vez de romper la galería', () => {
   it('y una sin tipo de toma, porque el tipo es el rótulo de la tira', () => {
     const storage = fakeStorage()
     guardarACrudo(storage, {
-      v: 1,
+      v: 2,
       records: { 'AR-0001': { ...snapshot([row({ shot_type: undefined })]), at: 1 } },
     })
     expect(readArtworkImagesSnapshot('AR-0001', storage)).toBeNull()
@@ -143,7 +143,7 @@ describe('lo que no se reconoce se tira, en vez de romper la galería', () => {
 
   it('lo que no es una lista de filas, también', () => {
     const storage = fakeStorage()
-    guardarACrudo(storage, { v: 1, records: { 'AR-0001': { rows: { image_id: 'x' }, at: 1 } } })
+    guardarACrudo(storage, { v: 2, records: { 'AR-0001': { rows: { image_id: 'x' }, at: 1 } } })
     expect(readArtworkImagesSnapshot('AR-0001', storage)).toBeNull()
   })
 

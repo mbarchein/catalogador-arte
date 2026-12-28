@@ -60,6 +60,26 @@ export interface ArtistValuation {
   year: number | null
 }
 
+/** The framing of an artwork, or of one panel when each has its own (RF-226). */
+export type PanelFraming = Pick<
+  Artwork,
+  | 'framing_elements'
+  | 'framing_other'
+  | 'framing_type'
+  | 'frame_conservation_status'
+  | 'frame_conservation_notes'
+  | 'back_verified'
+  | 'back_notes'
+>
+
+/** One panel of a diptych, triptych or polyptych (RF-226). */
+export interface ArtworkPanel extends PanelFraming {
+  id: string
+  height_cm: number | null
+  width_cm: number | null
+  notes: string
+}
+
 export type FramingTypeValue = 'PROFESSIONAL' | 'NON_PROFESSIONAL' | 'UNREVIEWED'
 
 export type ExistenceStatusValue =
@@ -775,6 +795,10 @@ export interface Artwork {
   height_cm: number | null
   width_cm: number | null
   depth_cm: number | null
+  /** From left to right. Empty when it is a single piece; never just one. */
+  panels: ArtworkPanel[]
+  /** Then the framing is in the panels, and the artwork's own fields are blank. */
+  framed_separately: boolean
   signed: TriState
   signature_description: string
   dated_on_artwork: TriState

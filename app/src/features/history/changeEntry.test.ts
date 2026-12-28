@@ -114,6 +114,7 @@ describe('el nombre de un campo en español (RF-1503)', () => {
       ...originalSizeColumns({ width: 4032, height: 3024 }, true),
       ...photoDataColumns({
         shotType: 'GENERAL',
+        panelId: null,
         provenance: 'OWN',
         credit: 'Marta',
         origin: '',

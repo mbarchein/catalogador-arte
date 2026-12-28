@@ -22,9 +22,11 @@ export const showsBack = (data: BackData & FramingData) => data.back_verified ||
 
 /** Whether the framing was taken apart to look at the back, and what was found (RF-225). */
 export function BackVerificationFields({
+  id = 'e',
   data,
   onChange,
 }: {
+  id?: string
   data: BackData & FramingData
   onChange: (patch: Partial<BackData>) => void
 }) {
@@ -39,11 +41,11 @@ export function BackVerificationFields({
       />
       {data.back_verified && (
         <div>
-          <label className="label" htmlFor="e-back-notes">
+          <label className="label" htmlFor={`${id}-back-notes`}>
             Anotaciones del reverso
           </label>
           <textarea
-            id="e-back-notes"
+            id={`${id}-back-notes`}
             className="field"
             rows={3}
             value={data.back_notes}
@@ -63,9 +65,12 @@ export function BackVerificationFields({
  */
 export function PhaseOneToggle({
   data,
+  units = [data],
   onChange,
 }: {
   data: BackData & FramingData & Pick<Artwork, 'inventory_phase_completed'>
+  /** What has a frame of its own: the artwork, or each of its panels (RF-226). */
+  units?: readonly (BackData & FramingData)[]
   onChange: (patch: Partial<BackData & Pick<Artwork, 'inventory_phase_completed'>>) => void
 }) {
   const [asking, setAsking] = useState(false)
@@ -82,7 +87,7 @@ export function PhaseOneToggle({
         help="Toma de datos con la obra delante."
         active={data.inventory_phase_completed}
         onChange={(v) => {
-          if (v && hasFrame(data) && !data.back_verified) setAsking(true)
+          if (v && units.some((u) => hasFrame(u) && !u.back_verified)) setAsking(true)
           else onChange({ inventory_phase_completed: v })
         }}
       />

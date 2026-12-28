@@ -46,7 +46,10 @@ const FRAME_OPTIONS: { value: ConservationStatusValue | 'NO_FRAME'; text: string
 export function ConservationFields({
   data,
   onChange,
+  withFrame = true,
 }: {
+  /** False when each panel has its own frame (RF-226). */
+  withFrame?: boolean
   data: ConservationData & FramingData
   onChange: (patch: Partial<ConservationData & FramingData>) => void
 }) {
@@ -65,8 +68,27 @@ export function ConservationFields({
         value={data.conservation_notes}
         onChange={(v) => onChange({ conservation_notes: v })}
       />
+      {withFrame && <FrameConservationFields data={data} onChange={onChange} />}
+    </>
+  )
+}
+
+type FrameConservationData = Pick<ConservationData, 'frame_conservation_notes'> & FramingData
+
+/** The framing's half, which each panel has when it has its own frame (RF-226). */
+export function FrameConservationFields({
+  id = 'e',
+  data,
+  onChange,
+}: {
+  id?: string
+  data: FrameConservationData
+  onChange: (patch: Partial<FrameConservationData>) => void
+}) {
+  return (
+    <>
       <Chips
-        id="e-frame-conservation"
+        id={`${id}-frame-conservation`}
         label="Conservación del enmarcado"
         options={FRAME_OPTIONS}
         value={hasNoFrame(data) ? 'NO_FRAME' : data.frame_conservation_status}
@@ -80,7 +102,7 @@ export function ConservationFields({
         }}
       />
       <Notes
-        id="e-frame-conservation-notes"
+        id={`${id}-frame-conservation-notes`}
         label="Observaciones del enmarcado"
         value={data.frame_conservation_notes}
         onChange={(v) => onChange({ frame_conservation_notes: v })}

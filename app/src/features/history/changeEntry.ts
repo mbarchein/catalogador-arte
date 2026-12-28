@@ -19,6 +19,7 @@
 
 import { valuationsLogText } from '../../lib/artistValuations'
 import { framingLogText } from '../../lib/framing'
+import { panelsLogText } from '../../lib/panels'
 
 /** The two things that are audited. */
 export type AuditedEntity = 'ARTWORK' | 'IMAGE'
@@ -70,6 +71,8 @@ const FIELD_LABEL: Readonly<Record<string, string>> = {
   height_cm: 'el alto',
   width_cm: 'el ancho',
   depth_cm: 'la profundidad',
+  panels: 'los paneles',
+  framed_separately: 'si cada panel tiene su marco',
   measurements_verified: 'si las medidas están verificadas',
   back_verified: 'si el reverso está verificado',
   back_notes: 'las anotaciones del reverso',
@@ -115,6 +118,7 @@ const FIELD_LABEL: Readonly<Record<string, string>> = {
   documentation_status: 'el estado de la investigación documental',
   // ── The photograph ───────────────────────────────────────
   shot_type: 'el tipo de toma',
+  panel_id: 'el panel que enseña',
   photo_date: 'la fecha de la fotografía',
   photo_author: 'el autor de la fotografía',
   // RF-417's two, and they are two facts and not one: on an own photograph what is noted
@@ -334,15 +338,21 @@ export function changeDetail(
   if (entry.operation !== 'UPDATE') return null
   const own = rows.filter((r) => r.change_id === entry.changeId && r.column_name !== null)
   const row = own[0]
-  if (own.length !== 1 || row === undefined) return null
+  // A panel's identifier says nothing to anybody (RF-226).
+  if (own.length !== 1 || row === undefined || row.column_name === 'panel_id') return null
   const show = (value: string | null) => {
     if (value === null) return 'sin dato'
     const text = value.trim()
     if (text === '') return 'sin dato'
     const readable =
-      framingLogText(row.column_name, text) ?? valuationsLogText(row.column_name, text)
+      framingLogText(row.column_name, text) ??
+      valuationsLogText(row.column_name, text) ??
+      panelsLogText(row.column_name, text)
     if (readable !== null) return readable
     return text.length > limit ? `${text.slice(0, limit)}…` : text
   }
-  return { before: show(row.old_value), after: show(row.new_value) }
+  const before = show(row.old_value)
+  const after = show(row.new_value)
+  // What is read of a list is a summary: a change that does not reach it has no before.
+  return before === after ? null : { before, after }
 }

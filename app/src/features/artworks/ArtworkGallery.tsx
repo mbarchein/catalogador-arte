@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { SHOT_TYPE_LABEL } from '../../lib/types'
+import { panelLabel } from '../../lib/panels'
+import { SHOT_TYPE_LABEL, type ArtworkPanel } from '../../lib/types'
 import { ExpandIcon, YesIcon } from '../../components/ui'
 import { shotOrdinal } from './archiveDownloads'
 import { originalSize, pixelText } from './photoDetails'
@@ -16,7 +17,14 @@ import { usePhotoDetails } from './usePhotoDetails'
  * on its own route, /artwork/:id/photos: those actions apply immediately and
  * mixing them into the reading view filled it with controls.
  */
-export function ArtworkGallery({ catalogId }: { catalogId: string }) {
+export function ArtworkGallery({
+  catalogId,
+  panels = [],
+}: {
+  catalogId: string
+  /** To say which one each photograph shows (RF-226). */
+  panels?: readonly ArtworkPanel[]
+}) {
   const { images, thumbUrls, mainId, loading } = useArtworkImages(catalogId)
   // The state of the full-resolution corrected copy (RF-420) is not in the gallery's
   // query, and without it the record could not tell «no hay copia» from «no lo sé».
@@ -41,6 +49,7 @@ export function ArtworkGallery({ catalogId }: { catalogId: string }) {
     images.findIndex((r) => r.image_id === viewId),
   )
   const viewing = images[viewIndex]
+  const viewingPanel = panelLabel(panels, viewing?.panel_id)
 
   // The size of the photograph being viewed, from the same reading of those two columns
   // the download buttons use: two readings would be two places for one of them to start
@@ -193,6 +202,7 @@ export function ArtworkGallery({ catalogId }: { catalogId: string }) {
         {viewing ? `${viewIndex + 1} de ` : ''}
         {images.length} {images.length === 1 ? 'fotografía' : 'fotografías'}
         {viewing ? ` · ${SHOT_TYPE_LABEL[viewing.shot_type]}` : ''}
+        {viewingPanel ? ` · ${viewingPanel}` : ''}
         {viewingPixels ? ` · ${viewingPixels}` : ''}
       </p>
 

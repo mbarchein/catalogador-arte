@@ -30,7 +30,8 @@ import type { ImageRow } from './artworkImages'
  */
 
 const KEY = 'catalogador.artwork-images-mirror'
-const VERSION = 1
+/** 2 since each photograph says which panel it is of (RF-226). */
+const VERSION = 2
 
 /** How many records are mirrored at once. */
 export const MAX_MIRRORED_ARTWORKS = 60

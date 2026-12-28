@@ -22,6 +22,7 @@ import {
 
 const saved = photoDataDraft({
   shot_type: 'GENERAL',
+  panel_id: null,
   provenance: 'OWN',
   photo_credit: 'Ana Ruiz',
   provenance_source: '',
@@ -31,6 +32,7 @@ describe('qué se está editando', () => {
   it('el borrador parte de lo guardado', () => {
     expect(saved).toEqual({
       shotType: 'GENERAL',
+      panelId: null,
       provenance: 'OWN',
       credit: 'Ana Ruiz',
       origin: '',
@@ -76,6 +78,7 @@ describe('cuándo hay algo que guardar', () => {
 
   it('cambiar el tipo de toma, la procedencia o el texto, sí', () => {
     expect(photoDataDirty({ ...saved, shotType: 'BACK' }, saved)).toBe(true)
+    expect(photoDataDirty({ ...saved, panelId: 'p2' }, saved)).toBe(true) // RF-226
     expect(photoDataDirty({ ...saved, provenance: 'THIRD_PARTY' }, saved)).toBe(true)
     expect(photoDataDirty({ ...saved, credit: 'Otra persona' }, saved)).toBe(true)
   })
@@ -95,6 +98,7 @@ describe('lo que se manda a la base', () => {
   it('las cuatro columnas, con los textos recortados', () => {
     expect(photoDataColumns({ ...saved, credit: '  Ana Ruiz  ', origin: ' x ' })).toEqual({
       shot_type: 'GENERAL',
+      panel_id: null,
       provenance: 'OWN',
       photo_credit: 'Ana Ruiz',
       provenance_source: 'x',

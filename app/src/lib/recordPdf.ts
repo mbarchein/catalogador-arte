@@ -28,6 +28,7 @@ import {
   framingText,
   hasNoFrame,
 } from './framing'
+import { panelFramingText, panelsText } from './panels'
 import {
   ARTIST_LABEL,
   CONSERVATION_LABEL,
@@ -80,6 +81,7 @@ export function recordLines(artwork: Artwork, placePath = ''): RecordLine[] {
     { label: 'Técnica', value: datum(artwork.technique) },
     { label: 'Soporte', value: datum(artwork.support) },
     { label: 'Medidas', value: displayMeasurements(artwork) },
+    ...(artwork.panels.length > 0 ? [{ label: 'Paneles', value: panelsText(artwork.panels) }] : []),
     {
       label: 'Firmada',
       value:
@@ -92,13 +94,20 @@ export function recordLines(artwork: Artwork, placePath = ''): RecordLine[] {
       value: CONSERVATION_LABEL[artwork.conservation_status],
       note: artwork.conservation_notes.trim(),
     },
-    {
-      label: 'Enmarcado',
-      value: frameConservationText(artwork),
-      note: artwork.frame_conservation_notes.trim(),
-    },
+    artwork.framed_separately
+      ? {
+          label: 'Enmarcado',
+          value: 'Un marco por panel',
+          // As a note, which is what gets cut when it does not fit.
+          note: artwork.panels.map((p, i) => `Panel ${i + 1}: ${panelFramingText(p)}`).join('\n'),
+        }
+      : {
+          label: 'Enmarcado',
+          value: frameConservationText(artwork),
+          note: artwork.frame_conservation_notes.trim(),
+        },
     // RF-222. With no frame the row above has already said it.
-    ...(hasNoFrame(artwork)
+    ...(artwork.framed_separately || hasNoFrame(artwork)
       ? []
       : [
           {

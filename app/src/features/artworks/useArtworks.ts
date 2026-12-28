@@ -15,7 +15,7 @@ const FIELDS = `
   catalog_id, artist, title, attributed_title, artwork_type, series,
   execution_date, start_year, end_year, approximate_date, unconfirmed_date, unknown_date, date_note,
   technique, support,
-  height_cm, width_cm, depth_cm,
+  height_cm, width_cm, depth_cm, panels, framed_separately,
   signed, signature_description, dated_on_artwork,
   conservation_status, conservation_notes, frame_conservation_status, frame_conservation_notes,
   framing_elements, framing_other, framing_type,

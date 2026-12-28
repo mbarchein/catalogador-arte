@@ -1,4 +1,4 @@
-import type { Artwork, AttributedTitleValue } from './types'
+import type { Artwork, ArtworkPanel, AttributedTitleValue } from './types'
 
 /**
  * RF-209. The distinction is subtle and the field schema devoted a whole
@@ -67,10 +67,18 @@ export function existenceNotice(artwork: Pick<Artwork, 'existence_status'>): str
  * Decimals with a comma: the catalog is written in Spanish.
  */
 export function displayMeasurements(
-  artwork: Pick<Artwork, 'height_cm' | 'width_cm' | 'depth_cm'>,
+  artwork: Pick<Artwork, 'height_cm' | 'width_cm' | 'depth_cm'> & {
+    panels?: readonly Pick<ArtworkPanel, 'height_cm' | 'width_cm'>[]
+  },
 ): string {
   const { height_cm, width_cm, depth_cm } = artwork
-  if (height_cm == null && width_cm == null) return 'Sin medir'
+  if (height_cm == null && width_cm == null) {
+    // RF-226: with no overall size, the panels' ones are what is known.
+    const panels = artwork.panels ?? []
+    return panels.some((p) => p.height_cm != null || p.width_cm != null)
+      ? panels.map((p) => displayMeasurements({ ...p, panels: [], depth_cm: null })).join(' + ')
+      : 'Sin medir'
+  }
 
   const num = (v: number | null) =>
     v == null ? '?' : String(v).replace(/\.00?$/, '').replace('.', ',')

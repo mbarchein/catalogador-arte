@@ -11,6 +11,14 @@
 - Si la que trae es pequeña, también se avisa.
 - Cada foto puede pesar **hasta 250 MB**; antes, 60.
 
+**Dípticos, trípticos y polípticos**
+
+- Una obra se puede marcar como **«Obra en varios paneles»**, con un solo código. De cada panel se anotan
+  el alto, el ancho y una nota.
+- Pueden compartir marco o tener **uno por panel**. En ese caso, cada panel lleva su enmarcación, su
+  conservación y su reverso verificado.
+- En «Editar fotos», cada foto puede decir **de qué panel es**.
+
 **La cartela de la obra**
 
 - La ficha tiene un grupo nuevo, **«Cartela»**: se marca si la obra la tiene y, entonces, se pueden

@@ -11,6 +11,8 @@ export interface ImageRow {
   derivative_path: string
   master_path: string | null
   shot_type: ShotTypeValue
+  /** The panel it shows (RF-226). Null when it is of the whole artwork. */
+  panel_id: string | null
   index_image: boolean
   photo_date: string | null
   sort_order: number
@@ -92,7 +94,7 @@ export function useArtworkImages(catalogId: string) {
       supabase
         .from('images')
         .select(
-          'image_id, thumbnail_path, derivative_path, master_path, shot_type, index_image, ' +
+          'image_id, thumbnail_path, derivative_path, master_path, shot_type, panel_id, index_image, ' +
             'photo_date, sort_order, rotation, crop_x, crop_y, crop_width, crop_height, ' +
             'corner_nw_x, corner_nw_y, corner_ne_x, corner_ne_y, ' +
             'corner_se_x, corner_se_y, corner_sw_x, corner_sw_y',

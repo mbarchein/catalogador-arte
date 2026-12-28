@@ -20,6 +20,7 @@ import {
   QR_SIDE,
   type RecordPhoto,
 } from './recordPdf'
+import { BLANK_FRAMING } from './panels'
 import type { Artwork } from './types'
 
 /**
@@ -47,6 +48,8 @@ const ARTWORK: Artwork = {
   height_cm: 50,
   width_cm: 40,
   depth_cm: null,
+  panels: [],
+  framed_separately: false,
   signed: 'YES',
   signature_description: 'ángulo inferior derecho',
   dated_on_artwork: 'NO',
@@ -126,6 +129,25 @@ describe('recordLines', () => {
     )
     expect(fila({})).toBe('Sin revisar')
     expect(fila({ framing_elements: ['NO_FRAME'] })).toBeUndefined()
+  })
+
+  it('los paneles van en una fila, y con un marco por panel cada uno dice el suyo (RF-226)', () => {
+    const panel = {
+      id: 'p1', height_cm: 50, width_cm: 40, notes: '', ...BLANK_FRAMING,
+      framing_elements: ['WOOD' as const],
+    }
+    const filas = recordLines({
+      ...ARTWORK,
+      panels: [panel, { ...panel, id: 'p2', framing_elements: ['NO_FRAME'] }],
+      framed_separately: true,
+    })
+    expect(filas.find((l) => l.label === 'Paneles')?.value).toBe('Díptico: 50 × 40 cm + 50 × 40 cm')
+    expect(filas.find((l) => l.label === 'Enmarcado')).toMatchObject({
+      value: 'Un marco por panel',
+      note: 'Panel 1: Marco madera\nPanel 2: Sin marco',
+    })
+    expect(filas.some((l) => l.label === 'Enmarcación')).toBe(false)
+    expect(lines.some((l) => l.label === 'Paneles')).toBe(false)
   })
 
   it('describes the signature when there is a description', () => {

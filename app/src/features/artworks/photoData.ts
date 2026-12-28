@@ -28,6 +28,8 @@ import { cleanPhotoSource, photoSourceField } from './photoSource'
 
 export interface PhotoDataDraft {
   shotType: ShotTypeValue
+  /** The panel it shows, null for the whole artwork (RF-226). */
+  panelId: string | null
   provenance: PhotoProvenance
   /** Who took it. Shown when the provenance is our own. */
   credit: string
@@ -38,12 +40,14 @@ export interface PhotoDataDraft {
 /** What is stored, as the starting draft. */
 export function photoDataDraft(saved: {
   shot_type: ShotTypeValue
+  panel_id: string | null
   provenance: PhotoProvenance
   photo_credit: string
   provenance_source: string
 }): PhotoDataDraft {
   return {
     shotType: saved.shot_type,
+    panelId: saved.panel_id,
     provenance: saved.provenance,
     credit: saved.photo_credit,
     origin: saved.provenance_source,
@@ -71,21 +75,24 @@ export function withSourceText(draft: PhotoDataDraft, value: string): PhotoDataD
 export function photoDataDirty(draft: PhotoDataDraft, saved: PhotoDataDraft): boolean {
   return (
     draft.shotType !== saved.shotType ||
+    draft.panelId !== saved.panelId ||
     draft.provenance !== saved.provenance ||
     cleanPhotoSource(draft.credit) !== cleanPhotoSource(saved.credit) ||
     cleanPhotoSource(draft.origin) !== cleanPhotoSource(saved.origin)
   )
 }
 
-/** What is sent to the base: the four columns, with the texts trimmed. */
+/** What is sent to the base: the five columns, with the texts trimmed. */
 export function photoDataColumns(draft: PhotoDataDraft): {
   shot_type: ShotTypeValue
+  panel_id: string | null
   provenance: PhotoProvenance
   photo_credit: string
   provenance_source: string
 } {
   return {
     shot_type: draft.shotType,
+    panel_id: draft.panelId,
     provenance: draft.provenance,
     photo_credit: cleanPhotoSource(draft.credit),
     provenance_source: cleanPhotoSource(draft.origin),

@@ -299,6 +299,8 @@ function artwork(seed, fund, prefix, index) {
     height_cm: seed.size[0],
     width_cm: seed.size[1],
     depth_cm: seed.size[2],
+    panels: [],
+    framed_separately: false,
     signed: seed.signed,
     signature_description: seed.signature ?? '',
     dated_on_artwork: seed.dated,

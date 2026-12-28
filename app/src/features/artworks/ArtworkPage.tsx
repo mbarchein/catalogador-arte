@@ -14,6 +14,16 @@ import { NoteRow } from '../documentary/NoteText'
 import { ConservationFields, conservationColumns } from './ConservationFields'
 import { FramingFields } from './FramingFields'
 import { BackVerificationFields, PhaseOneToggle, backColumns, showsBack } from './BackVerification'
+import { PanelFields, PanelFramingFields } from './PanelFields'
+import {
+  blankPanel,
+  gatherFraming,
+  panelDrafts,
+  panelsChanged,
+  planPanels,
+  spreadFraming,
+  verifyBacks,
+} from './panelDraft'
 import { WallLabelFields, wallLabelColumns } from './WallLabelFields'
 import { ArtistValuationFields } from './ArtistValuationFields'
 import { WhenNearby } from '../../components/WhenNearby'
@@ -32,6 +42,7 @@ import {
   framingText,
   hasNoFrame,
 } from '../../lib/framing'
+import { BLANK_FRAMING, panelsName } from '../../lib/panels'
 import { existenceNotice, attributedTitleNotice, displayMeasurements, displayTitle } from '../../lib/title'
 import {
   ARTIST_LABEL,
@@ -41,6 +52,7 @@ import {
   ATTRIBUTED_TITLE_DESCRIPTION,
   TRI_STATE_LABEL,
   type Artwork,
+  type PanelFraming,
   type AttributedTitleValue,
 } from '../../lib/types'
 import {
@@ -123,6 +135,28 @@ function DataRow({ label, value }: { label: string; value: string }) {
       {/* Never an empty gap (RF-304): when there is no datum, it is said. */}
       <dd className="text-sm">{value.trim() === '' ? <span className="text-stone-400">Sin dato</span> : value}</dd>
     </div>
+  )
+}
+
+function FramingRows({ data }: { data: PanelFraming }) {
+  return (
+    <>
+      <DataRow label="Elementos" value={framingText(data)} />
+      {!hasNoFrame(data) && <DataRow label="Tipo" value={FRAMING_TYPE_LABEL[data.framing_type]} />}
+    </>
+  )
+}
+
+function BackRows({ data }: { data: PanelFraming }) {
+  return (
+    <>
+      {showsBack(data) && (
+        <DataRow label="Reverso verificado" value={data.back_verified ? 'Sí' : 'No'} />
+      )}
+      {data.back_verified && (
+        <NoteRow label="Anotaciones del reverso" value={data.back_notes || 'Sin anotaciones'} />
+      )}
+    </>
   )
 }
 
@@ -444,7 +478,7 @@ export function ArtworkPage() {
 
         </header>
 
-        <ArtworkGallery catalogId={artwork.catalog_id} />
+        <ArtworkGallery catalogId={artwork.catalog_id} panels={artwork.panels} />
 
         <section className="card mb-3">
           <h2 className="mb-2 font-medium">Identificación</h2>
@@ -454,6 +488,19 @@ export function ArtworkPage() {
             <DataRow label="Técnica" value={artwork.technique} />
             <DataRow label="Soporte" value={artwork.support} />
             <DataRow label="Medidas" value={displayMeasurements(artwork)} />
+            {/* RF-226 */}
+            {artwork.panels.length > 0 && (
+              <DataRow label="Paneles" value={panelsName(artwork.panels.length)} />
+            )}
+            {artwork.panels.map((panel, index) => (
+              <DataRow
+                key={panel.id}
+                label={`Panel ${index + 1}`}
+                value={[displayMeasurements({ ...panel, depth_cm: null }), panel.notes]
+                  .filter((text) => text !== '')
+                  .join(' · ')}
+              />
+            ))}
             <DataRow
               label="Firmada"
               value={
@@ -506,7 +553,9 @@ export function ArtworkPage() {
             )}
             <DataRow
               label="Enmarcado"
-              value={frameConservationText(artwork)}
+              value={
+                artwork.framed_separately ? 'Un marco por panel' : frameConservationText(artwork)
+              }
             />
             {artwork.frame_conservation_notes !== '' && (
               <NoteRow
@@ -520,15 +569,28 @@ export function ArtworkPage() {
         </section>
 
         {/* RF-222 */}
-        <section className="card mb-3">
-          <h2 className="mb-2 font-medium">Enmarcación</h2>
-          <dl className="divide-y divide-stone-100">
-            <DataRow label="Elementos" value={framingText(artwork)} />
-            {!hasNoFrame(artwork) && (
-              <DataRow label="Tipo" value={FRAMING_TYPE_LABEL[artwork.framing_type]} />
-            )}
-          </dl>
-        </section>
+        {artwork.framed_separately ? (
+          artwork.panels.map((panel, index) => (
+            <section key={panel.id} className="card mb-3">
+              <h2 className="mb-2 font-medium">Enmarcación del panel {index + 1}</h2>
+              <dl className="divide-y divide-stone-100">
+                <FramingRows data={panel} />
+                <DataRow label="Conservación" value={frameConservationText(panel)} />
+                {panel.frame_conservation_notes !== '' && (
+                  <NoteRow label="Observaciones" value={panel.frame_conservation_notes} />
+                )}
+                <BackRows data={panel} />
+              </dl>
+            </section>
+          ))
+        ) : (
+          <section className="card mb-3">
+            <h2 className="mb-2 font-medium">Enmarcación</h2>
+            <dl className="divide-y divide-stone-100">
+              <FramingRows data={artwork} />
+            </dl>
+          </section>
+        )}
 
         {/* The documentary half of the record (RF-303): by whose hands it has
             passed, where it has been shown, where it is published, what paper
@@ -561,15 +623,7 @@ export function ArtworkPage() {
           <dl className="divide-y divide-stone-100">
             <DataRow label="Fotografiada" value={artwork.photographed ? 'Sí' : 'No'} />
             <DataRow label="Medidas verificadas" value={artwork.measurements_verified ? 'Sí' : 'No'} />
-            {showsBack(artwork) && (
-              <DataRow label="Reverso verificado" value={artwork.back_verified ? 'Sí' : 'No'} />
-            )}
-            {artwork.back_verified && (
-              <NoteRow
-                label="Anotaciones del reverso"
-                value={artwork.back_notes || 'Sin anotaciones'}
-              />
-            )}
+            <BackRows data={artwork} />
             <DataRow
               label="Ficha publicable"
               value={artwork.catalog_record_complete ? 'Sí' : 'No'}
@@ -1192,12 +1246,30 @@ function EditForm({
   // Typed as text for the same reason, and planned on save (RF-224).
   const storedValuations = valuationDrafts(artwork.artist_valuations)
   const [valuations, setValuations] = useState(storedValuations)
+  // RF-226. The panels stay when the toggle goes off, so that a slip of the thumb costs
+  // nothing; what counts and what is saved is `panels`.
+  const [paneled, setPaneled] = useState(artwork.panels.length > 0)
+  const [panelList, setPanelList] = useState(() => panelDrafts(artwork.panels))
+  const panels = paneled ? panelList : []
+  const separately = paneled && data.framed_separately
+
+  function setSeparately(v: boolean) {
+    if (v) setPanelList((list) => spreadFraming(data, list))
+    setData((d) => ({ ...d, framed_separately: v, ...(!v && gatherFraming(d, panelList)) }))
+  }
+
+  function changePaneled(v: boolean) {
+    if (v && panelList.length === 0) setPanelList([blankPanel(), blankPanel()])
+    if (!v && data.framed_separately) setSeparately(false)
+    setPaneled(v)
+  }
 
   // Counted by the name the user knows the field by: a date is one change and not three.
   const changes =
     new Set(changedKeys(data, artwork).map((column) => fieldLabel(column))).size +
     changedKeys(measures, storedMeasures).length +
-    (valuationsChanged(valuations, storedValuations) ? 1 : 0)
+    (valuationsChanged(valuations, storedValuations) ? 1 : 0) +
+    (panelsChanged(panels, artwork.panels, separately) ? 1 : 0)
   const { setChanges } = exit
   useEffect(() => setChanges(changes), [changes, setChanges])
 
@@ -1208,6 +1280,11 @@ function EditForm({
     const plan = planValuations(valuations)
     if ('message' in plan) {
       setError(plan.message)
+      return
+    }
+    const panelPlan = planPanels(panels, separately)
+    if ('message' in panelPlan) {
+      setError(panelPlan.message)
       return
     }
     setSaving(true)
@@ -1246,6 +1323,10 @@ function EditForm({
         physical_place_id: data.physical_place_id,
         measurements_verified: data.measurements_verified,
         ...backColumns(data),
+        panels: panelPlan.panels,
+        framed_separately: separately,
+        // Last on purpose: with a frame per panel, the artwork's own fields go blank.
+        ...(separately && BLANK_FRAMING),
         inventory_phase_completed: data.inventory_phase_completed,
         documentation_phase_completed: data.documentation_phase_completed,
         catalog_record_complete: data.catalog_record_complete,
@@ -1440,6 +1521,15 @@ function EditForm({
         />
       </FieldGroup>
 
+      <PanelFields
+        paneled={paneled}
+        panels={panelList}
+        separately={separately}
+        onPaneled={changePaneled}
+        onPanels={setPanelList}
+        onSeparately={setSeparately}
+      />
+
       <WallLabelFields data={data} onChange={(patch) => setData((d) => ({ ...d, ...patch }))} />
 
       <ArtistValuationFields drafts={valuations} onChange={setValuations} />
@@ -1447,6 +1537,7 @@ function EditForm({
       <FieldGroup title="Conservación y localización">
         <ConservationFields
           data={data}
+          withFrame={!separately}
           onChange={(patch) => setData((d) => ({ ...d, ...patch }))}
         />
 
@@ -1472,7 +1563,11 @@ function EditForm({
         />
       </FieldGroup>
 
-      <FramingFields data={data} onChange={(next) => setData((d) => ({ ...d, ...next }))} />
+      {separately ? (
+        <PanelFramingFields panels={panels} onPanels={setPanelList} />
+      ) : (
+        <FramingFields data={data} onChange={(next) => setData((d) => ({ ...d, ...next }))} />
+      )}
 
       <FieldGroup title="Estado del proceso" hint="uso interno, no se publica">
         <Toggle
@@ -1482,13 +1577,19 @@ function EditForm({
           onChange={(v) => set('measurements_verified', v)}
         />
         {/* RF-225 */}
-        <BackVerificationFields
-          data={data}
-          onChange={(patch) => setData((d) => ({ ...d, ...patch }))}
-        />
+        {!separately && (
+          <BackVerificationFields
+            data={data}
+            onChange={(patch) => setData((d) => ({ ...d, ...patch }))}
+          />
+        )}
         <PhaseOneToggle
           data={data}
-          onChange={(patch) => setData((d) => ({ ...d, ...patch }))}
+          units={separately ? panels : [data]}
+          onChange={({ inventory_phase_completed = false, ...back }) => {
+            if (separately && back.back_verified) setPanelList(verifyBacks)
+            setData((d) => ({ ...d, ...(!separately && back), inventory_phase_completed }))
+          }}
         />
         <Toggle
           label="Fase 2 completada"
