@@ -11,6 +11,12 @@
 - Si la que trae es pequeña, también se avisa.
 - Cada foto puede pesar **hasta 250 MB**; antes, 60.
 
+**Más detalle en la enmarcación**
+
+- Los valores son ahora: sin marco, marco madera, marco aluminio, frontal metacrilato, frontal vidrio,
+  paspartú, bastidor, soporte tablex, soporte aglomerado, hembrilla y otro.
+- Lo que estaba anotado como «Plástico» se lee **«Frontal metacrilato»**, y «Vidrio», «Frontal vidrio».
+
 **La nota de una obra en una exposición se puede corregir**
 
 - En el historial expositivo de la obra, al editar, cada exposición tiene un botón **«Editar»** para

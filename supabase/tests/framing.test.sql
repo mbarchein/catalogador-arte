@@ -15,7 +15,7 @@ begin
   end if;
 
   foreach v_cambio in array array[
-    $q$framing_elements = '{WOOD,GLASS,OTHER}'$q$,
+    $q$framing_elements = '{WOOD,GLASS,HARDBOARD,CHIPBOARD,OTHER}'$q$,
     $q$framing_other = 'metacrilato'$q$,
     $q$framing_type = 'PROFESSIONAL'$q$
   ] loop

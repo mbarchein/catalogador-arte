@@ -117,7 +117,7 @@ describe('recordLines', () => {
     const fila = (over: Partial<Artwork>) =>
       recordLines({ ...ARTWORK, ...over }).find((l) => l.label === 'Enmarcación')?.value
     expect(fila({ framing_elements: ['WOOD', 'GLASS'], framing_type: 'PROFESSIONAL' })).toBe(
-      'Madera, vidrio · profesional',
+      'Marco madera, frontal vidrio · profesional',
     )
     expect(fila({})).toBe('Sin revisar')
     expect(fila({ framing_elements: ['NO_FRAME'] })).toBeUndefined()

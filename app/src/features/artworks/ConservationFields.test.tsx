@@ -62,7 +62,7 @@ describe('conservación de la obra y del enmarcado (RF-219)', () => {
     const actual = montar({ framing_elements: ['WOOD'], framing_type: 'PROFESSIONAL' })
     const user = userEvent.setup()
     const estado = (name: string) => within(grupo('Conservación del enmarcado')).getByRole('radio', { name })
-    const madera = () => screen.getByRole<HTMLButtonElement>('switch', { name: 'Madera' })
+    const madera = () => screen.getByRole<HTMLButtonElement>('switch', { name: 'Marco madera' })
 
     await user.click(estado('Sin marco'))
     expect(actual()).toEqual({ ...INICIAL, framing_elements: ['NO_FRAME'] })

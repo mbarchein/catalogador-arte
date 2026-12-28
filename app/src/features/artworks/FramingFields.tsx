@@ -25,7 +25,7 @@ export function FramingFields({
   const noFrame = hasNoFrame(data)
   return (
     <FieldGroup title="Enmarcación">
-      <div role="group" aria-label="Elementos de la enmarcación" className="grid grid-cols-3 gap-2">
+      <div role="group" aria-label="Elementos de la enmarcación" className="grid grid-cols-2 gap-2">
         {ELEMENTS.map(([value, text]) => (
           <ToggleChip
             key={value}

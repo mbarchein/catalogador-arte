@@ -8,12 +8,15 @@ import {
 /** In the order they are offered, which is also the order they are stored and printed in. */
 export const FRAMING_ELEMENT_LABEL: Record<FramingElementValue, string> = {
   NO_FRAME: 'Sin marco',
-  WOOD: 'Madera',
-  ALUMINIUM: 'Aluminio',
-  PLASTIC: 'Plástico',
-  GLASS: 'Vidrio',
+  WOOD: 'Marco madera',
+  ALUMINIUM: 'Marco aluminio',
+  // Born as «Plástico». The value keeps its name so as not to break the frontend in use.
+  PLASTIC: 'Frontal metacrilato',
+  GLASS: 'Frontal vidrio',
   MOUNT: 'Paspartú',
   STRETCHER: 'Bastidor',
+  HARDBOARD: 'Soporte tablex',
+  CHIPBOARD: 'Soporte aglomerado',
   SCREW_EYE: 'Hembrilla',
   OTHER: 'Otro',
 }
@@ -84,7 +87,7 @@ export function framingColumns(data: FramingColumns): FramingColumns {
   }
 }
 
-/** `Madera, vidrio, metacrilato`: the elements as one line, never as a gap (RF-304). */
+/** `Marco madera, frontal vidrio, listón dorado`: the elements as one line, never as a gap (RF-304). */
 export function framingText(data: Pick<FramingColumns, 'framing_elements' | 'framing_other'>): string {
   if (data.framing_elements.length === 0) return 'Sin revisar'
   const names = data.framing_elements.map((e) =>

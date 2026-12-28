@@ -24,9 +24,9 @@ describe('la enmarcación (RF-222)', () => {
   })
 
   it('se lee en una línea, con el texto de «Otro» en su sitio', () => {
-    const elementos = data({ framing_elements: ['WOOD', 'MOUNT', 'OTHER'], framing_other: 'metacrilato' })
-    expect(framingText(elementos)).toBe('Madera, paspartú, metacrilato')
-    expect(framingText({ ...elementos, framing_other: ' ' })).toBe('Madera, paspartú, otro')
+    const elementos = data({ framing_elements: ['WOOD', 'MOUNT', 'OTHER'], framing_other: 'listón' })
+    expect(framingText(elementos)).toBe('Marco madera, paspartú, listón')
+    expect(framingText({ ...elementos, framing_other: ' ' })).toBe('Marco madera, paspartú, otro')
   })
 
   it('marcar y desmarcar deja la lista como estaba, sea cual sea el orden', () => {
@@ -49,7 +49,9 @@ describe('la enmarcación (RF-222)', () => {
   })
 
   it('el historial la cuenta en español (RF-1503)', () => {
-    expect(framingLogText('framing_elements', '["WOOD", "GLASS"]')).toBe('Madera, vidrio')
+    expect(framingLogText('framing_elements', '["WOOD", "PLASTIC", "HARDBOARD"]')).toBe(
+      'Marco madera, frontal metacrilato, soporte tablex',
+    )
     expect(framingLogText('framing_elements', '[]')).toBe('Sin revisar')
     expect(framingLogText('framing_type', 'NON_PROFESSIONAL')).toBe('No profesional')
     expect(framingLogText('height_cm', '120')).toBeNull()

@@ -43,6 +43,8 @@ export type FramingElementValue =
   | 'GLASS'
   | 'MOUNT'
   | 'STRETCHER'
+  | 'HARDBOARD'
+  | 'CHIPBOARD'
   | 'SCREW_EYE'
   | 'OTHER'
 
