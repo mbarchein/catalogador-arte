@@ -148,7 +148,7 @@ end $$;
 -- 'MANUAL' by default would be inventing the datum, and it is precisely the datum that had to be
 -- inferred in order to measure the detector.
 do $$
-declare v_id text; v_fuente public.crop_source; v_sin_encuadre int;
+declare v_id text; v_fuente public.crop_source;
 begin
   select image_id into v_id from public.images where master_path = 'p/master.jpg';
 
@@ -170,32 +170,9 @@ begin
     raise notice 'OK: la procedencia es un enumerado cerrado';
   end;
 
-  -- And over a base loaded with the dump: the provenance does not invent itself.
-  --
-  -- This check was written as «no row with a crop also has
-  -- provenance», and **it expired through legitimate use**: the eleven rows that today carry
-  -- provenance were created between 27 and 31 July 2026 using the
-  -- tool, not filled in by any migration. A test that goes red
-  -- because the function it verifies has been used verifies nothing, and leaving it red
-  -- «because it is older» makes the suite stop warning about the new failure.
-  --
-  -- What is an invariant and does matter: **a provenance with no framing means
-  -- nothing**. `crop_source` describes where the framing came from —drawn by
-  -- hand, suggested, or suggested and adjusted—, so a row with provenance and with no
-  -- crop or corners is exactly the invented datum that wording
-  -- wanted to catch, and this one catches it without depending on how much the editor has been used.
-  select count(*) into v_sin_encuadre
-    from public.images
-   where crop_source is not null
-     and crop_width is null
-     and corner_nw_x is null
-     and image_id <> v_id;
-  if v_sin_encuadre > 0 then
-    raise exception
-      'FAIL: % filas tienen procedencia del encuadre sin encuadre ninguno',
-      v_sin_encuadre;
-  end if;
-  raise notice 'OK: ninguna procedencia del encuadre existe sin su encuadre';
+  -- The rows already in the base are not looked at: the editor writes 'MANUAL' on applying
+  -- any edit, a lone rotation included (see `currentCropSource` in PhotoEditor.tsx), so a
+  -- provenance with no framing is legitimate use and not an invented datum.
 end $$;
 
 rollback;

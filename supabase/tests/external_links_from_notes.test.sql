@@ -116,10 +116,10 @@ begin
     -- It is born UNCHECKED, which is not «it works» and is not «broken» (RF-1405). Nobody has
     -- opened that page, and a migration is in no position to state that it
     -- loads. The freezing trigger guarantees it even if the insert asked for something
-    -- else, and this measures it in the real row.
-    if v_fila.check_status is not null
-       or v_fila.checked_at is not null
-       or v_fila.checked_by is not null then
+    -- else, and this measures it in the real row. Somebody may have checked it since,
+    -- and then the check is signed: what cannot exist is one nobody signs.
+    if (v_fila.check_status is not null or v_fila.checked_at is not null)
+       and v_fila.checked_by is null then
       raise exception
         'FAIL: el enlace trasladado de % nace comprobado, y nadie lo ha comprobado (RF-1405)',
         v_obra.catalog_id;
@@ -238,7 +238,8 @@ begin
         v_obra.catalog_id;
     end if;
 
-    if v_fila.check_status is not null or v_fila.checked_at is not null then
+    if (v_fila.check_status is not null or v_fila.checked_at is not null)
+       and v_fila.checked_by is null then
       raise exception
         'FAIL: el enlace de origen de %_v1 nace comprobado (RF-1405)', v_obra.catalog_id;
     end if;

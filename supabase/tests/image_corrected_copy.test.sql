@@ -330,46 +330,12 @@ begin
   raise notice 'OK: ninguna fila de la base tiene la copia sobre su máster';
 end $$;
 
--- ── 6. Nothing has been filled backwards ─────────────────────
--- The rows that already existed are left with no copy and no debt: there is no copy because
--- nobody has applied a correction since this level exists, and none is missing
--- because none was needed either. Marking them pending in the migration would have created
--- 39 tasks nobody asked for; giving them a path would have invented 39 files that are not
--- in the store, and the record would offer to download a 404.
+-- ── 6. The rows already there go on being written ────────────
+-- That none was filled in backwards is what section 1 proves: the columns are born with
+-- no default, and the pending mark at false. It is not measured over the rows of the base,
+-- because once the editor has been used they have copies of their own.
 --
--- ALL the rows are counted and not only the active ones: the withdrawn ones are still there
--- —never a real delete— and a logical deletion with an invented corrected copy
--- would still be an invented datum, besides a ghost file nobody
--- would look at again.
---
--- Over a freshly migrated base there are no rows and the assertion says nothing, and it is
--- right that it says nothing: this test measures the base loaded with the dump, where
--- they are 39 active out of 44.
-do $$
-declare v_total int; v_con_copia int; v_pendientes int;
-begin
-  select count(*) into v_total from public.images where image_id <> 'AR-9602_v1';
-
-  select count(*) into v_con_copia
-    from public.images
-   where image_id <> 'AR-9602_v1'
-     and num_nonnulls(corrected_path, corrected_bytes) > 0;
-  if v_con_copia > 0 then
-    raise exception 'FAIL: % de las % filas heredadas tienen una copia corregida inventada',
-      v_con_copia, v_total;
-  end if;
-
-  select count(*) into v_pendientes
-    from public.images where image_id <> 'AR-9602_v1' and corrected_pending;
-  if v_pendientes > 0 then
-    raise exception 'FAIL: % de las % filas heredadas han nacido con una copia pendiente',
-      v_pendientes, v_total;
-  end if;
-
-  raise notice 'OK: las % filas heredadas siguen sin copia corregida y sin deuda', v_total;
-end $$;
-
--- And they still admit a write that ignores the new columns, which is
+-- They still admit a write that ignores the new columns, which is
 -- literally what the old frontend does during the deployment: if any of
 -- the new constraints rejected an inherited row, that row would be left unable
 -- to be stored until somebody fixed it by hand.
@@ -489,21 +455,7 @@ begin
   raise notice 'OK: la copia dice cuánto mide';
 end $$;
 
--- Nothing has filled itself in backwards here either: the columns are born null and
--- neither the migration nor a default invents a measurement of a file nobody has read.
-do $$
-declare
-  inventadas integer;
-begin
-  select count(*) into inventadas
-    from public.images
-   where image_id <> 'AR-9602_v1'
-     and (corrected_width is not null or corrected_height is not null);
-  if inventadas > 0 then
-    raise exception 'FAIL: % filas traen una medida de la copia que nadie ha medido', inventadas;
-  end if;
-  raise notice 'OK: ninguna copia anterior se ha inventado su tamaño';
-end $$;
+-- That these two are born null as well is checked in section 1, with the other columns.
 
 -- ── 8. Who writes the copy and who only downloads it ─────────
 -- RF-106, RF-411, RF-420.

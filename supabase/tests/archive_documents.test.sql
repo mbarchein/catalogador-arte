@@ -356,9 +356,12 @@ begin
    where id = v_id;
 
   -- The flag that does NOT exist: it is answered with a query and not with a column
-  -- that one day says the opposite of the file.
+  -- that one day says the opposite of the file. Only this file's documents are counted:
+  -- a base with real data loaded has digitised ones of its own.
   select count(*) into v_digitalizados
-    from public.archive_documents where file_path is not null and active;
+    from public.archive_documents
+   where file_path is not null and active
+     and (id = v_id or title like 'Sin signatura %');
   if v_digitalizados <> 1 then
     raise exception 'FAIL: «digitalizado» no se contesta con la ruta (% filas)', v_digitalizados;
   end if;
