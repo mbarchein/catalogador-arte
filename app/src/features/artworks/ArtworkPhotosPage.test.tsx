@@ -22,6 +22,11 @@ vi.mock('./artworkImages', async (original) => ({
     reload: async () => {},
   }),
 }))
+// The page reads the artwork for its panels (RF-226).
+vi.mock('./useArtworks', async (original) => ({
+  ...(await original<typeof import('./useArtworks')>()),
+  useArtwork: () => ({ artwork: null, loading: false, error: null, reload: async () => {} }),
+}))
 vi.mock('./usePhotoDetails', () => ({
   usePhotoDetails: () => ({ details: {}, detailsFailed: false }),
 }))
