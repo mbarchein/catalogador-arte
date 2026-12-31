@@ -21,7 +21,7 @@ HOST := $(if $(DEV_HOST_ENV),$(DEV_HOST_ENV),localhost)
 AVISO_HOST := $(if $(DEV_HOST_ENV),Configurado para la red local: abre http://$(DEV_HOST_ENV):$(PUERTO_APP) en el movil.,Para probar desde el movil: make movil)
 .PHONY: help up down reset logs ps psql seed-users db-test test typecheck permisos \
         build preview clean verificar seguridad sast cve infra-check infra-plan infra-apply movil \
-        db-pull db-load db-clone casos-color
+        db-pull db-load db-clone volcado-test casos-color
 
 help: ## Lista de comandos
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -109,6 +109,9 @@ db-test: ## Tests de SQL: políticas RLS y reglas del esquema
 	done
 	@echo "Tests de SQL OK"
 
+volcado-test: ## Tests de la copia de ficheros: un volcado reutiliza los anteriores
+	bash docker/espejo.test.sh
+
 # Every check runs in a container: the host only needs docker, git and make. The
 # one-off services («checks» and «tools») mount the whole repository, not just
 # app/, and do not need the stack up. See docker-compose.yml.
@@ -145,11 +148,12 @@ preview: ## Sirve la compilación de producción en :4173 (para probar la PWA)
 	docker compose --profile preview up --build -d app-preview
 	@echo "Vista previa: http://$(HOST):$(PUERTO_PREVIEW)"
 
-verificar: ## Todo lo que verifica CI: pipeline, infra, tipos, tests de SQL y de frontend
+verificar: ## Todo lo que verifica CI (pipeline, infra, tipos, SQL y frontend) y los tests de volcados
 	$(MAKE) pipeline-test
 	$(MAKE) infra-check
 	$(MAKE) typecheck
 	$(MAKE) db-test
+	$(MAKE) volcado-test
 	$(MAKE) test
 
 # Apart from `verificar` on purpose: both depend on lists published outside, so they can

@@ -194,30 +194,10 @@ en_volcado 'psql "$PGURL" --csv -c "select id, email, created_at, coalesce(raw_u
 # The whole bucket is copied and not only what the imported rows cite: an
 # orphan file in the bucket is exactly the class of thing one comes to
 # investigate with a local copy in front.
-# With rclone, and its remote described in environment variables: with no mounted
-# configuration file that the container leaves written as root and that afterwards there
-# is no way of deleting from the host.
-#
-# `copy` and never `sync`: it deletes nothing at the destination. `LIST_VERSION` 2 is
-# the listing Supabase and B2 document, and rclone does not choose it for «Other».
-#
-# --user with the uid of whoever calls, for the same reason: what is downloaded has to end up
-# owned by its owner and not by root, or `volcados/` becomes undeletable.
-espejo() { # $1 endpoint  $2 clave  $3 secreto  $4 región  $5 bucket  $6 carpeta
-  mkdir -p "$destino/$6"
-  docker run --rm \
-    --user "$(id -u):$(id -g)" \
-    -e RCLONE_CONFIG_S3_TYPE=s3 \
-    -e RCLONE_CONFIG_S3_PROVIDER=Other \
-    -e RCLONE_CONFIG_S3_LIST_VERSION=2 \
-    -e RCLONE_CONFIG_S3_ENDPOINT="$1" \
-    -e RCLONE_CONFIG_S3_ACCESS_KEY_ID="$2" \
-    -e RCLONE_CONFIG_S3_SECRET_ACCESS_KEY="$3" \
-    -e RCLONE_CONFIG_S3_REGION="$4" \
-    -v "$PWD/$destino/$6:/salida" \
-    rclone/rclone:1.76.1 copy "s3:$5" /salida \
-      --config "" --stats 5s --stats-one-line --stats-log-level NOTICE
-}
+# Each file is downloaded once: what an earlier dump already has is reused (see
+# espejo.sh).
+# shellcheck source=docker/espejo.sh
+. docker/espejo.sh
 
 if [ -n "${FOTOS:-}" ]; then
   if [ -z "${SUPABASE_S3_KEY_ID:-}" ] || [ -z "${SUPABASE_S3_KEY_SECRET:-}" ]; then
@@ -252,7 +232,7 @@ El nombre del bucket sale de la infraestructura:
 AYUDA
     exit 1
   fi
-  echo "Trayendo los másters de B2. Esto tarda y ocupa…"
+  echo "Trayendo los másters de B2 que falten en los volcados anteriores…"
   espejo "https://s3.${B2_REGION:-eu-central-003}.backblazeb2.com" \
          "$B2_KEY_ID" "$B2_KEY_SECRET" "${B2_REGION:-eu-central-003}" \
          "$B2_BUCKET_MASTERS" masters
@@ -275,7 +255,9 @@ echo
 echo "Filas de obras detectadas (orientativo): ${obras:-?}"
 echo
 echo "CONTIENE DATOS REALES, incluidos datos personales. volcados/ está en"
-echo ".gitignore: no lo subas al repositorio, que además es público, y bórralo"
-echo "cuando termines."
+echo ".gitignore: no lo subas al repositorio, que además es público."
+echo
+echo "Los volcados antiguos se pueden borrar. Conserva el último que tenga fotos: el"
+echo "siguiente reutiliza sus ficheros en vez de volver a descargarlos."
 echo
 echo "Para cargarlo:  make db-load"

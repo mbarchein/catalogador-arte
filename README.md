@@ -83,7 +83,12 @@ Las contraseñas tampoco viajan — en local todas las cuentas, incluidas las im
 descritas en `.env.example`.
 
 El volcado contiene datos reales, con datos personales dentro. `volcados/` está en `.gitignore` y este
-repositorio es público: no lo subas y bórralo cuando termines.
+repositorio es público: no lo subas.
+
+Cada fichero se descarga una sola vez: un volcado nuevo reutiliza los de los anteriores y solo pide a
+Backblaze y a Supabase lo que falta. Los volcados antiguos se pueden borrar sin afectar a los demás, pero
+conviene conservar el último que tenga fotografías: sin ninguno, `FOTOS=todo` vuelve a bajarlo todo, y el
+tramo gratuito de Backblaze da 1 GB de descarga al día.
 
 ## Qué hay construido
 

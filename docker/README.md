@@ -56,6 +56,9 @@ la API. La asimetría no es un descuido; es la diferencia entre un almacén con 
 - `FOTOS=app make db-clone` llena el lado de Supabase: baja el bucket `obras` y lo sube por la API, que
   crea las filas de `storage.objects`.
 - `FOTOS=todo` llena además el almacén local con los másters.
+- Los ficheros que ya estén en un volcado anterior no se descargan: se enlazan (enlace duro) desde
+  `volcados/` y rclone solo trae lo nuevo o cambiado (`docker/espejo.sh`). Si una descarga se corta, la
+  siguiente aprovecha lo que llegó a bajar.
 - Sin `FOTOS`, las filas de `images` están pero los ficheros no: la ficha se ve, la galería no.
 - **Borrar un fichero por la API es imposible**, y está bien que lo sea: no hay política de DELETE sobre
   `storage.objects` (RF-901, nada se borra de verdad). Limpiar en local exige borrar la fila y el
