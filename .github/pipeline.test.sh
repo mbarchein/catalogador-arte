@@ -267,6 +267,32 @@ for ruta in sorted(importados):
               " dispare el despliegue", file=sys.stderr)
         fallos += 1
 
+# 4. Los scripts de volcado son de uso local: ni verifican ni despliegan. Y lo demás de
+#    docker/ sí verifica, para que la excepción no se ensanche sin querer.
+for ruta, local in (
+    ('docker/db-pull.sh', True),
+    ('docker/db-load.sh', True),
+    ('docker/espejo.sh', True),
+    ('docker/espejo.test.sh', True),
+    ('docker/migrate.sh', False),
+    ('docker/db-init.sql', False),
+):
+    guion = f'''
+      infra=false; datos=false; app=false
+      todo() {{ infra=true; datos=true; app=true; }}
+      f={ruta!r}
+{caso}
+      echo "$infra $datos $app"
+    '''
+    salida = subprocess.run(['bash', '-c', guion], capture_output=True, text=True).stdout.strip()
+    esperado = 'false false false' if local else 'false true false'
+    if os.path.exists(ruta) and salida == esperado and (ignorado(ruta) is not None) is local:
+        print(f"  ✓ «{ruta}» {'no dispara nada' if local else 'dispara la verificación'}")
+    else:
+        print(f"  ✗ «{ruta}» no se clasifica como debe (infra datos app = {salida},"
+              f" ignorado por {ignorado(ruta)})", file=sys.stderr)
+        fallos += 1
+
 sys.exit(1 if fallos else 0)
 PY
 

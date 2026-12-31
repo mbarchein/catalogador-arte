@@ -63,6 +63,13 @@ on:
       - 'docs/**'
       - 'infra/**'
       - 'docker/**.md'
+      # Los volcados de producción a un portátil (`make db-pull`, `make db-load`). Ningún
+      # job los ejecuta; su test corre en local, con `make verificar`. El resto de
+      # docker/ sí dispara, por lo que se cuenta arriba.
+      - 'docker/db-pull.sh'
+      - 'docker/db-load.sh'
+      - 'docker/espejo.sh'
+      - 'docker/espejo.test.sh'
       - 'scripts/**'
       # La página comercial, que tiene su propio workflow y su propio destino
       # (GitHub Pages). No comparte una sola línea con lo que se despliega: retocar

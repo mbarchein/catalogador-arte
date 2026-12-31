@@ -150,6 +150,11 @@ runs:
               # runs it; what does matter is its output, which falls in app/.
               docs/*|*.md|LICENSE|.gitignore|.env.example|scripts/*) ;;
 
+              # The scripts that bring production's data to a laptop. They live in
+              # docker/ but no job runs them, so they go BEFORE the docker/* branch.
+              # The same list is in desplegar.yml's `paths-ignore`.
+              docker/db-pull.sh|docker/db-load.sh|docker/espejo.sh|docker/espejo.test.sh) ;;
+
               # The platform's Terraform: only format and validity are checked.
               # It is not applied from CI (it is applied by hand, see infra/README.md).
               infra/*) infra=true ;;
